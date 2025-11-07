@@ -29,11 +29,6 @@ dist-ssr/
 *.sln
 *.sw?
 
-# Docker files and volumes
-docker-compose.override.yml
-docker-data/
-*.pid
-
 # OS-specific files
 Thumbs.db
 

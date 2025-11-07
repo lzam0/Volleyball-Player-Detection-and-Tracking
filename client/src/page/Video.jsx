@@ -19,8 +19,8 @@ function Video() {
     <div>
       <Navbar />
       <div className="app-container">
-        <h1>Upload Footage</h1>
-        <p>Here you can display uploaded or processed videos.</p>
+        <h1>Upload Images</h1>
+        <p>Here you can upload your own images and photos for the system to analyse.</p>
 
         <div className="large-widget">
           <FileUpload onFileSelect={handleFileSelect} />
