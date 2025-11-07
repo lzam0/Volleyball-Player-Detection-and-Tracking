@@ -1,0 +1,28 @@
+body {
+  background-color: #f9f9f9;
+  color: #111;
+  font-family: Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  text-align: center;
+}
+
+.app-container {
+  max-width: 800px;
+  margin: 100px auto 0;
+  padding: 1rem;
+  text-align: center;
+}
+
+.large-widget {
+  background-color: #fff;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  margin-top: 2rem;
+}
+
