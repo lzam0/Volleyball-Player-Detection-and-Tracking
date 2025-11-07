@@ -15,6 +15,29 @@ function Video() {
     console.log("Selected file:", file);
   };
 
+  const handleSubmit = () => {
+    if (!selectedFile) return;
+
+    // Example: prepare FormData to send to backend
+    const formData = new FormData();
+    formData.append("image", selectedFile);
+
+    // Replace with your backend API call
+    fetch("http://localhost:5000/upload", {
+      method: "POST",
+      body: formData,
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Server response:", data);
+        alert("File submitted successfully!");
+      })
+      .catch((err) => {
+        console.error(err);
+        alert("Error uploading file");
+      });
+  };
+
   return (
     <div>
       <Navbar />
@@ -25,6 +48,10 @@ function Video() {
         <div className="large-widget">
           <FileUpload onFileSelect={handleFileSelect} />
           {selectedFile && <p>Selected file: {selectedFile.name}</p>}
+
+          <button onClick={handleSubmit} className="submit-button" disabled={!selectedFile}>
+            Submit
+          </button>
         </div>
       </div>
     </div>
