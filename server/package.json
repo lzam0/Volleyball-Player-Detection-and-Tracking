@@ -2,11 +2,11 @@
   "dependencies": {
     "express": "^5.1.0",
     "multer": "^2.0.2",
-    "nodemon": "^3.1.10"
+    "nodemon": "^3.1.10",
+    "postgres": "^3.4.7"
   },
   "scripts": {
-  "start": "node server.js",
-  "dev": "nodemon server.js"
+    "start": "node server.js",
+    "dev": "nodemon server.js"
   }
-
 }
