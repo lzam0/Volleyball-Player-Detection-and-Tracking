@@ -7,7 +7,7 @@ import "./App.css";
 import Navbar from "./components/Navbar";
 
 // Pages
-import Video from "./page/Video";
+import UploadPage from "./page/UploadPage";
 
 function Home() {
   return (
@@ -34,7 +34,7 @@ function App() {
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/video" element={<Video />} />
+        <Route path="/Uploadpage" element={<UploadPage />} />
       </Routes>
     </Router>
   );

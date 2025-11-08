@@ -1,10 +1,10 @@
 {
-  "name": "UseCV Front End",
+  "name": "UseCV",
   "private": true,
-  "version": "1.0.0",
+  "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "user",
+    "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"

@@ -8,15 +8,19 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash VARCHAR(255) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS user_files (
-    file_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
-    file_path VARCHAR(255) NOT NULL,
-    upload_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL
-)
+-- Files Table
+CREATE TABLE files (
+  id SERIAL PRIMARY KEY,
+  user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+  filename VARCHAR(255) NOT NULL,
+  original_name VARCHAR(255) NOT NULL,
+  path VARCHAR(500) NOT NULL,
+  mime_type VARCHAR(100),
+  size BIGINT,
+  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
-WITH new_user AS (
-  INSERT INTO users (username, password_hash)
-  VALUES ('lzamb25', '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du') -- Hashed password for 123
-  RETURNING user_id
-)
+
+
+INSERT INTO users (username, password_hash)
+VALUES ('lzamb25', '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du'); -- Hashed password for 123

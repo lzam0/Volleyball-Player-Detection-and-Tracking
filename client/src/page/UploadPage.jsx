@@ -7,7 +7,7 @@ import "../App.css";
 import Navbar from "../components/Navbar";
 import FileUpload from "../components/FileUpload";
 
-function Video() {
+function UploadPage() {
   const [selectedFile, setSelectedFile] = useState(null);
 
   const handleFileSelect = (file) => {
@@ -20,7 +20,7 @@ function Video() {
 
     // Example: prepare FormData to send to backend
     const formData = new FormData();
-    formData.append("image", selectedFile);
+    formData.append("file", selectedFile);
 
     // Replace with your backend API call
     fetch("http://localhost:5000/upload", {
@@ -53,9 +53,13 @@ function Video() {
             Submit
           </button>
         </div>
+
+        <div className="large-widget">
+          <h2>Upload Gallary</h2>
+        </div>
       </div>
     </div>
   );
 }
 
-export default Video;
+export default UploadPage;

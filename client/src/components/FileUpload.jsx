@@ -1,5 +1,5 @@
 import { useState } from "react";
-import "./FileUpload.css";
+import "./Files.css";
 
 export default function FileUpload({ onFileSelect }) {
   // Tracks whether a file is being dragged over the component so we can

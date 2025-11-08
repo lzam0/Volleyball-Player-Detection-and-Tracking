@@ -1,1 +1,62 @@
 // handles uploads to storage/ folder and saves metadata into a database (postgres db with docker)
+
+const path = require('path');
+const fs = require('fs');
+const pool = require('../controllers/dbController');
+const multer = require('multer');
+
+// Ensure upload directory exists
+const uploadDir = process.env.UPLOAD_DIR;
+
+// Multer Setup
+const storage = multer.diskStorage({
+    // where multer should upload the files
+    destination: (req, file, cb) => {
+    cb(null, uploadDir);
+    },
+
+    // what multer should name the files
+    filename: (req, file, cb) => {
+        // generate a unique filename - by curr timestamp + random number to prevent duplicate names
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+
+        // get the file extension (e.g., .jpg, .png)
+        const ext = path.extname(file.originalname);
+
+        // set the file name
+        cb(null, file.fieldname + '-' + uniqueSuffix + ext);
+    }
+});
+
+// multer upload instance
+const upload = multer({ dest: uploadDir });
+
+class UploadController {
+    // Middleware to handle file upload
+    static uploadFile() {
+        return upload.single('file'); // matches frontend file input name
+    }
+
+    // Save metadata into Postgres
+    static async saveFileMetadata(req, res) {
+        try {
+            if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+            
+            const { filename, originalname, path: filePath, mimetype, size } = req.file;
+            const query = `
+                    INSERT INTO files (filename, original_name, path, mime_type, size)
+                    VALUES ($1, $2, $3, $4, $5)
+                    RETURNING id, filename, original_name
+                `;
+            const values = [filename, originalname, filePath, mimetype, size];
+            const result = await pool.query(query, values);
+
+            res.status(200).json({ message: 'File uploaded successfully', file: result.rows[0] });
+        } catch (err) {
+            console.error(err);
+            res.status(500).json({ message: 'Server error' });
+        }
+    }
+}
+
+module.exports = UploadController;
