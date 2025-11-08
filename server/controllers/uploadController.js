@@ -6,7 +6,20 @@ const pool = require('../controllers/dbController');
 const multer = require('multer');
 
 // Ensure upload directory exists
-const uploadDir = process.env.UPLOAD_DIR;
+// Ensure upload directory exists
+const uploadDir = process.env.UPLOAD_DIR || 'uploads';
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+
+// Allowed MIME types for security
+const allowedTypes = [
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'video/mp4',
+    'video/webm',
+    'video/ogg',
+];
 
 // Multer Setup
 const storage = multer.diskStorage({
@@ -28,8 +41,20 @@ const storage = multer.diskStorage({
     }
 });
 
-// multer upload instance
-const upload = multer({ dest: uploadDir });
+// Multer Upload Instance with File Filter
+const upload = multer({
+    storage,
+    fileFilter: (req, file, cb) => {
+        if (allowedTypes.includes(file.mimetype)) {
+            cb(null, true);
+        } else {
+            cb(new Error('Only image and video files are allowed'));
+        }
+    },
+    limits: {
+        fileSize: 10 * 1024 * 1024 * 1024 * 1024 // 10 GB file size limit (video footage can be quite large)
+    }
+});
 
 class UploadController {
     // Middleware to handle file upload
@@ -37,7 +62,7 @@ class UploadController {
         return upload.single('file'); // matches frontend file input name
     }
 
-    // Save metadata into Postgres
+    // Save metadata into database
     static async saveFileMetadata(req, res) {
         try {
             if (!req.file) return res.status(400).json({ message: 'No file uploaded' });

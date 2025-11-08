@@ -15,6 +15,13 @@ class UserModel {
         const result = await pool.query(query, values);
         return result.rows;
     }
+
+    // Get all files in the database
+    static async getAllFiles(){
+        const query = 'SELECT * FROM files ORDER BY uploaded_at DESC'
+        const result = await pool.query(query);
+        return result.rows;
+    }
 }
 
 module.exports = UserModel;

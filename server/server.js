@@ -1,16 +1,13 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require ("cors");
-const fs = require('fs');
+const path = require('path');
 
 // Routes
 const fileRoutes = require('./routes/fileRoutes');
 const uploadDir = process.env.UPLOAD_DIR
 
 const app = express();
-
-// Ensure upload directory exists
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 // Middleware front end communication
 app.use(cors({
@@ -23,6 +20,9 @@ app.use(cors({
 app.use("/storage", express.static("storage"));
 
 app.use('/storage', express.static(uploadDir));
+
+// Serve files in the storage folder
+app.use('/uploads', express.static(path.join(__dirname, 'storage')));
 
 app.use("/upload", fileRoutes);
 

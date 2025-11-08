@@ -6,15 +6,36 @@ import "../App.css";
 // Components
 import Navbar from "../components/Navbar";
 import FileUpload from "../components/FileUpload";
+import Gallery from "../components/Gallery";
 
 function UploadPage() {
-  const [selectedFile, setSelectedFile] = useState(null);
-
+  const [selectedFile, setSelectedFile] = useState(null); // State to track selected file
+  const [refreshGallery, setRefreshGallery] = useState(false); // New state to trigger gallery refresh
+  
+  // File selection front end validation
   const handleFileSelect = (file) => {
+    // Allowed MIME types
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/gif",
+      "image/webp",
+      "video/mp4",
+      "video/webm",
+      "video/ogg",
+    ];
+
+    // Create an alert
+    if (!allowedTypes.includes(file.type)) {
+      alert("Only images and videos are allowed!");
+      return;
+    }
+
     setSelectedFile(file);
     console.log("Selected file:", file);
   };
 
+  // Handle file submission
   const handleSubmit = () => {
     if (!selectedFile) return;
 
@@ -31,6 +52,8 @@ function UploadPage() {
       .then((data) => {
         console.log("Server response:", data);
         alert("File submitted successfully!");
+        setSelectedFile(null); // Clear selected file after upload
+        setRefreshGallery((prev) => !prev); // Toggle flag to refresh gallery
       })
       .catch((err) => {
         console.error(err);
@@ -54,8 +77,9 @@ function UploadPage() {
           </button>
         </div>
 
+        <h2>Upload Gallery</h2>
         <div className="large-widget">
-          <h2>Upload Gallary</h2>
+          <Gallery />
         </div>
       </div>
     </div>
