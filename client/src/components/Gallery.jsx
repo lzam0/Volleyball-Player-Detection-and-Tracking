@@ -1,41 +1,67 @@
-import "./Files.css";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 
-import { useState, useEffect } from "react";
+export default function Gallery({ refreshFlag }) {
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-function Gallery( {refreshFlag }) {
-  const [images, setImages] = useState([]);
-
+  // Fetch files from the server whenever refreshFlag changes
   useEffect(() => {
+    const fetchFiles = async () => {
+      setLoading(true); // indicate loading state
+      try {
+        // GET request to fetch all uploaded files
+        const res = await axios.get("http://localhost:5000/upload");
+        
+        // update state with files
+        setFiles(res.data);
+      } catch (err) {
+        console.error("Failed to fetch files:", err);
+      } finally {
+        setLoading(false); // stop loading indicator
+      }
+    };
 
-    // Fetch all files from the backend
-    fetch("http://localhost:5000/upload")
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) {
-          setImages(data); // Data should be an arry of file info
-        } else {
-          console.error("Data is not an array:", data);
-        }
-      })
-      .catch((err) => console.error(err));
+    fetchFiles();
   }, [refreshFlag]); // Refresh the page when upload successful
 
-  if (!images.length) return <p>No uploads yet.</p>;
+  if (loading) return <p>Loading gallery...</p>;
+  if (!files.length) return <p>No files uploaded yet.</p>;
 
   return (
     <div className="gallery">
-      {images.map((img) => (
-        <div key={img.id} className="gallery-item">
-          <img
-            src={`http://localhost:5000/${img.path}`} // make sure path is accessible
-            alt={img.original_name}
-            width="200"
-          />
+      {files.map((file) => (
+        <div key={file.id} className="file-card">
+          {/* Display image or video depending on MIME type */}
+          {file.mime_type.startsWith("image/") ? (
+            <img
+              src={`http://localhost:5000/${file.path}`}
+              alt={file.original_name}
+              style={{ maxWidth: "200px", maxHeight: "200px" }}
+            />
+          ) : (
+            <video
+              src={`http://localhost:5000/${file.path}`}
+              controls
+              style={{ maxWidth: "200px", maxHeight: "200px" }}
+            />
+          )}
+
+          {/* File metadata */}
+          <div className="file-info">
+            <p><strong>Name:</strong> {file.original_name}</p>
+            <p><strong>Size:</strong> {(file.size / 1024).toFixed(2)} KB</p>
+            <p>
+              <strong>Resolution:</strong>{" "}
+              {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}
+            </p>
+            <p>
+              <strong>Uploaded At:</strong>{" "}
+              {new Date(file.uploaded_at).toLocaleString()}
+            </p>
+          </div>
         </div>
       ))}
     </div>
   );
 }
-
-
-export default Gallery;

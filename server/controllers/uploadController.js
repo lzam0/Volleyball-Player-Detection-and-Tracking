@@ -5,6 +5,9 @@ const fs = require('fs');
 const pool = require('../controllers/dbController');
 const multer = require('multer');
 
+const { imageSize } = require('image-size');
+const ffmpeg = require('fluent-ffmpeg');
+
 // Ensure upload directory exists
 // Ensure upload directory exists
 const uploadDir = process.env.UPLOAD_DIR || 'uploads';
@@ -65,19 +68,47 @@ class UploadController {
     // Save metadata into database
     static async saveFileMetadata(req, res) {
         try {
+            // Check if file is present
             if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-            
+
+            // Extract file info
             const { filename, originalname, path: filePath, mimetype, size } = req.file;
+
+            // Get image dimension
+            let width = null;
+            let height = null;
+
+            // Image dimension using size-of-image
+            if (mimetype.startsWith('image/')) {
+                const buffer = fs.readFileSync(filePath);
+                const dimensions = imageSize(buffer);      
+                width = dimensions.width;
+                height = dimensions.height;
+            }
+
+            // Video dimension using ffmpeg
+            if (mimetype.startsWith('video/')) {
+                ffmpeg.ffprobe(filePath, (err, metadata) => {
+                    if (!err) {
+                        width = metadata.streams[0].width;
+                        height = metadata.streams[0].height;
+                    }
+                });
+            }
+
+            // Insert metadata into database
             const query = `
-                    INSERT INTO files (filename, original_name, path, mime_type, size)
-                    VALUES ($1, $2, $3, $4, $5)
-                    RETURNING id, filename, original_name
-                `;
-            const values = [filename, originalname, filePath, mimetype, size];
+            INSERT INTO files (filename, original_name, path, mime_type, size, width, height)
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            RETURNING id, filename, original_name, size, width, height, uploaded_at
+            `;
+            const values = [filename, originalname, filePath, mimetype, size, width, height];
             const result = await pool.query(query, values);
 
+            // Sucess response
             res.status(200).json({ message: 'File uploaded successfully', file: result.rows[0] });
-        } catch (err) {
+        } catch (err) { 
+            // Error response
             console.error(err);
             res.status(500).json({ message: 'Server error' });
         }

@@ -9,18 +9,19 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 -- Files Table
-CREATE TABLE files (
-  id SERIAL PRIMARY KEY,
-  user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
-  filename VARCHAR(255) NOT NULL,
-  original_name VARCHAR(255) NOT NULL,
-  path VARCHAR(500) NOT NULL,
-  mime_type VARCHAR(100),
-  size BIGINT,
-  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+CREATE TABLE IF NOT EXISTS files (
+    id SERIAL PRIMARY KEY,
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    filename VARCHAR(255) NOT NULL,
+    original_name VARCHAR(255) NOT NULL,
+    path VARCHAR(500) NOT NULL,
+    mime_type VARCHAR(100),
+    size BIGINT,
+    width INT,
+    height INT,
+    uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
-
-
+-- Example user
 INSERT INTO users (username, password_hash)
 VALUES ('lzamb25', '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du'); -- Hashed password for 123
