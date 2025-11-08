@@ -79,7 +79,7 @@ function UploadPage() {
 
         <h2>Upload Gallery</h2>
         <div className="large-widget">
-          <Gallery />
+          <Gallery refreshFlag={refreshGallery} />
         </div>
       </div>
     </div>
