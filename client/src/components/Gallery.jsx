@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import "./Files.css";
 
 export default function Gallery({ refreshFlag }) {
   const [files, setFiles] = useState([]);
@@ -31,34 +32,22 @@ export default function Gallery({ refreshFlag }) {
   return (
     <div className="gallery">
       {files.map((file) => (
-        <div key={file.id} className="file-card">
-          {/* Display image or video depending on MIME type */}
-          {file.mime_type.startsWith("image/") ? (
-            <img
-              src={`http://localhost:5000/${file.path}`}
-              alt={file.original_name}
-              style={{ maxWidth: "200px", maxHeight: "200px" }}
-            />
-          ) : (
-            <video
-              src={`http://localhost:5000/${file.path}`}
-              controls
-              style={{ maxWidth: "200px", maxHeight: "200px" }}
-            />
-          )}
+        <div key={file.id} className="file-row">
+          {/* Media on the left */}
+          <div className="file-media">
+            {file.mime_type.startsWith("image/") ? (
+              <img src={`http://localhost:5000/${file.path}`} alt={file.original_name} />
+            ) : (
+              <video src={`http://localhost:5000/${file.path}`} controls />
+            )}
+          </div>
 
-          {/* File metadata */}
+          {/* Metadata on the right */}
           <div className="file-info">
             <p><strong>Name:</strong> {file.original_name}</p>
             <p><strong>Size:</strong> {(file.size / 1024).toFixed(2)} KB</p>
-            <p>
-              <strong>Resolution:</strong>{" "}
-              {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}
-            </p>
-            <p>
-              <strong>Uploaded At:</strong>{" "}
-              {new Date(file.uploaded_at).toLocaleString()}
-            </p>
+            <p><strong>Resolution:</strong> {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}</p>
+            <p><strong>Uploaded At:</strong> {new Date(file.uploaded_at).toLocaleString()}</p>
           </div>
         </div>
       ))}

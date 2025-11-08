@@ -1,3 +1,4 @@
+/* File Upload styles */
 .file-upload {
   border: 2px dashed #aaa;
   border-radius: 8px;
@@ -22,15 +23,44 @@
   color: #555;
 }
 
-.gallery .image-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
+/* Gallery styles */
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+  justify-content: flex-start;
 }
 
-.image-card img {
-  width: 100%;
-  height: auto;
+/* Each file is a row */
+.file-row {
+  display: flex;
+  align-items: flex-start; /* Align media and metadata at top */
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background-color: #f9f9f9;
+}
+
+/* Media on the left */
+.file-media img,
+.file-media video {
+  max-width: 200px;
+  max-height: 200px;
   border-radius: 6px;
   object-fit: cover;
+  margin-right: 1rem;
+}
+
+/* Metadata on the right */
+.file-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+/* Optional: styling for each metadata line */
+.file-info p {
+  margin: 0.2rem 0;
 }

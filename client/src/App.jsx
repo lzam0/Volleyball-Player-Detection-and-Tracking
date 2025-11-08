@@ -18,7 +18,8 @@ function Home() {
           to identify and label objects within those images. It provides a simple interface for quickly analyzing pictures and visualizing
           detected items.</p>
 
-          <p>This system will be utilising YOLOv8 model by <a href="https://docs.ultralytics.com/models/yolov8/"> Ultralytics</a>. The YOLOv8 model is pretrained on the
+          <p>This system will be utilising YOLO11 model by <a href="https://docs.ultralytics.com/models/yolo11/"> Ultralytics</a>. The YOLO11 model is the most recent 
+            version of YOLO providing the most efficient, accurate and fastest model yet. Furthermore, the model is pretrained on the
             <a href="https://docs.ultralytics.com/datasets/detect/coco/"> Common Objects in Context (COCO)</a> dataset
             which contains 80 different object classes including people, vehicles, animals, and everyday items. This extensive training allows the model
             to accurately detect and classify a wide variety of objects in images.
