@@ -14,7 +14,8 @@ dist/
 build/
 
 # Uploaded images / processed images
-uploads/
+storage/
+results/
 
 # Node.js dependencies
 node_modules/

@@ -19,11 +19,15 @@ app.use(cors({
 // Static folder to serve uploaded files
 app.use("/storage", express.static("storage"));
 
+// Ensure upload directory exists
 app.use('/storage', express.static(uploadDir));
 
 // Serve files in the storage folder
 app.use('/uploads', express.static(path.join(__dirname, 'storage')));
+app.use('/results', express.static(path.join(__dirname, 'results')));
 
+
+// Routes
 app.use("/upload", fileRoutes);
 
 // Start Server

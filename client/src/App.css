@@ -11,20 +11,23 @@ body {
   text-align: center;
 }
 
+/* Containers */
 .app-container {
-  max-width: 800px;
+  max-width: 1200px;
   margin: 100px auto 0;
-  padding: 1rem;
+  padding: 2rem;
   text-align: center;
 }
 
 .large-widget {
   background-color: #fff;
   border-radius: 12px;
-  padding: 2rem;
+  padding: 3rem;
   box-shadow: 0 4px 10px rgba(0,0,0,0.1);
   margin-top: 2rem;
 }
+
+/*  Buttons */
 
 .submit-button {
   margin-top: 10px;
@@ -42,3 +45,23 @@ body {
   opacity: 0.5;
 }
 
+/*  */
+
+.analyse-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.original, .annotated {
+  flex: 1 1 400px; /* grow and shrink, min width 400px */
+}
+
+.responsive-image {
+  width: 100%;       /* fit container width */
+  max-height: 500px; /* limit vertical height */
+  object-fit: contain;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  margin-top: 10px;
+}

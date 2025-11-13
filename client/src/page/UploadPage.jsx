@@ -39,11 +39,11 @@ function UploadPage() {
   const handleSubmit = () => {
     if (!selectedFile) return;
 
-    // Example: prepare FormData to send to backend
+    // Prepare FormData to send to backend
     const formData = new FormData();
     formData.append("file", selectedFile);
 
-    // Replace with your backend API call
+    // POST request to upload the file
     fetch("http://localhost:5000/upload", {
       method: "POST",
       body: formData,

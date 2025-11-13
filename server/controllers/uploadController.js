@@ -2,7 +2,7 @@
 
 const path = require('path');
 const fs = require('fs');
-const pool = require('../controllers/dbController');
+const pool = require('./dbController');
 const multer = require('multer');
 
 const { imageSize } = require('image-size');
@@ -97,6 +97,7 @@ class UploadController {
             }
 
             // Insert metadata into database
+            // can create a user model later
             const query = `
             INSERT INTO files (filename, original_name, path, mime_type, size, width, height)
             VALUES ($1, $2, $3, $4, $5, $6, $7)

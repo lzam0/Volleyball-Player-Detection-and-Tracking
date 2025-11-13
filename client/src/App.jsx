@@ -8,6 +8,7 @@ import Navbar from "./components/Navbar";
 
 // Pages
 import UploadPage from "./page/UploadPage";
+import AnalysePage from "./page/AnalysePage";
 
 function Home() {
   return (
@@ -36,6 +37,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/Uploadpage" element={<UploadPage />} />
+        <Route path="/analyse/:fileId" element={<AnalysePage />} />
       </Routes>
     </Router>
   );
