@@ -54,6 +54,7 @@ cd Computer-Vision-Web-Application
 #### A. Python/CV Core Dependencies
 
 ```bash
+cd server
 pip install -r requirements.txt
 ```
 
