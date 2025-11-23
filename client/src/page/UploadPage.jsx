@@ -65,10 +65,17 @@ function UploadPage() {
     <div>
       <Navbar />
       <div className="app-container">
-        <h1>Upload Images</h1>
-        <p>Here you can upload your own images and photos for the system to analyse.</p>
+        <h1>Upload Video Footage</h1>
 
         <div className="large-widget">
+          <p>Start by uploading videos that you will use for training oyur object dector(s)</p>
+          <p>Here you will also select frames from your training videos for labelling</p>
+          <p>Here you can do the following:</p>
+          <p> 
+            <li> Upload videos for use as training data</li>
+            <li> Select frames from videos for labelling/ annotating</li>
+            
+          </p>
           <FileUpload onFileSelect={handleFileSelect} />
           {selectedFile && <p>Selected file: {selectedFile.name}</p>}
 
@@ -77,7 +84,7 @@ function UploadPage() {
           </button>
         </div>
 
-        <h2>Upload Gallery</h2>
+        <h1>Upload Gallery</h1>
         <div className="large-widget">
           <Gallery refreshFlag={refreshGallery} />
         </div>

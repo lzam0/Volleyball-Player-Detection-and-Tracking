@@ -1,14 +1,18 @@
--- Enable extension to generate UUIDs
+-- Enable UUID support
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- User Table
+---------------------------------------------------------
+-- USERS TABLE
+---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
     user_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     username VARCHAR(50) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL
 );
 
--- Files Table
+---------------------------------------------------------
+-- FILES TABLE (uploaded videos or images)
+---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS files (
     id SERIAL PRIMARY KEY,
     user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
@@ -19,9 +23,71 @@ CREATE TABLE IF NOT EXISTS files (
     size BIGINT,
     width INT,
     height INT,
+    fps FLOAT,
+    duration FLOAT,
+    total_frames INT,
+
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- Example user
+---------------------------------------------------------
+-- FRAMES TABLE (individual frames extracted from videos)
+---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS frames (
+    frame_id SERIAL PRIMARY KEY,
+    file_id INT REFERENCES files(id) ON DELETE CASCADE,
+    frame_number INT NOT NULL,
+    image_path VARCHAR(500) NOT NULL,
+    width INT,
+    height INT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+---------------------------------------------------------
+-- LABEL CLASSES TABLE (YOLO classes)
+---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS label_classes (
+    class_id SERIAL PRIMARY KEY,
+    class_name VARCHAR(100) UNIQUE NOT NULL
+);
+
+---------------------------------------------------------
+-- ANNOTATIONS TABLE (bounding boxes)
+---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS annotations (
+    annotation_id SERIAL PRIMARY KEY,
+    frame_id INT REFERENCES frames(frame_id) ON DELETE CASCADE,
+    class_id INT REFERENCES label_classes(class_id) ON DELETE SET NULL,
+
+    -- YOLO-normalized bbox values
+    x_center FLOAT NOT NULL,
+    y_center FLOAT NOT NULL,
+    width FLOAT NOT NULL,
+    height FLOAT NOT NULL,
+
+    -- pixel bounding box (optional)
+    x_min INT,
+    y_min INT,
+    x_max INT,
+    y_max INT,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+---------------------------------------------------------
+-- INSERT DEFAULT LABEL CLASSES
+---------------------------------------------------------
+INSERT INTO label_classes (class_name) VALUES
+    ('ball'),
+    ('close_player'),
+    ('far_player'),
+    ('left_player'),
+    ('right_player')
+ON CONFLICT (class_name) DO NOTHING;
+
+---------------------------------------------------------
+-- INSERT EXAMPLE USER
+---------------------------------------------------------
 INSERT INTO users (username, password_hash)
-VALUES ('lzamb25', '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du'); -- Hashed password for 123
+VALUES ('lzamb25', '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du')
+ON CONFLICT (username) DO NOTHING;

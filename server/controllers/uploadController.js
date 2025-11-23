@@ -8,6 +8,8 @@ const multer = require('multer');
 const { imageSize } = require('image-size');
 const ffmpeg = require('fluent-ffmpeg');
 
+const FileModel = require('../models/fileModel');
+
 // Ensure upload directory exists
 // Ensure upload directory exists
 const uploadDir = process.env.UPLOAD_DIR || 'uploads';
@@ -77,6 +79,9 @@ class UploadController {
             // Get image dimension
             let width = null;
             let height = null;
+            let fps = null;
+            let duration = null;
+            let totalFrames = null;
 
             // Image dimension using size-of-image
             if (mimetype.startsWith('image/')) {
@@ -87,31 +92,58 @@ class UploadController {
             }
 
             // Video dimension using ffmpeg
-            if (mimetype.startsWith('video/')) {
-                ffmpeg.ffprobe(filePath, (err, metadata) => {
-                    if (!err) {
-                        width = metadata.streams[0].width;
-                        height = metadata.streams[0].height;
-                    }
+            if (mimetype.startsWith("video/")) {
+                const metadata = await new Promise((resolve, reject) => {
+                    ffmpeg.ffprobe(filePath, (err, data) => {
+                        if (err) reject(err);
+                        else resolve(data);
+                    });
                 });
+            
+                const videoStream = metadata.streams.find(s => s.codec_type === "video");
+
+                if (videoStream) {
+                    width = videoStream.width;
+                    height = videoStream.height;
+
+                    // Frame rate (stored as fraction, e.g. "30/1")
+                    if (videoStream.r_frame_rate) {
+                        const [num, den] = videoStream.r_frame_rate.split("/").map(Number);
+                        fps = den ? (num / den) : null;
+                    }
+
+                    duration = parseFloat(videoStream.duration || metadata.format.duration || 0);
+
+                    if (fps && duration) {
+                        totalFrames = Math.round(fps * duration);
+                    }
+                }
             }
-
+            
             // Insert metadata into database
-            // can create a user model later
-            const query = `
-            INSERT INTO files (filename, original_name, path, mime_type, size, width, height)
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
-            RETURNING id, filename, original_name, size, width, height, uploaded_at
-            `;
-            const values = [filename, originalname, filePath, mimetype, size, width, height];
-            const result = await pool.query(query, values);
+            const savedFile = await FileModel.insertFile({
+                filename,
+                original_name: originalname,
+                path: filePath,
+                mime_type: mimetype,
+                size,
+                width,
+                height,
+                fps,
+                duration,
+                total_frames: totalFrames,
+                user_id: req.user?.id || null
+            });
 
-            // Sucess response
-            res.status(200).json({ message: 'File uploaded successfully', file: result.rows[0] });
-        } catch (err) { 
-            // Error response
-            console.error(err);
-            res.status(500).json({ message: 'Server error' });
+            // Success response
+            return res.status(200).json({
+                message: "File uploaded successfully",
+                file: savedFile
+            });
+        
+        } catch (err) { // Error Response
+            console.error("Upload error:", err);
+            return res.status(500).json({ message: "Server error uploading file" });
         }
     }
 }

@@ -1,11 +1,11 @@
 services:
-  usecv-db:
+  cv-db:
     image: postgres:13
-    container_name: usecv-db
+    container_name: cv-db
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
-      POSTGRES_DB: usecv-db
+      POSTGRES_DB: cv-db
     ports:
       - "5432:5432"
     volumes:

@@ -29,24 +29,6 @@ export default function Gallery({ refreshFlag }) {
     fetchFiles();
   }, [refreshFlag]); // Refresh the page when upload successful
 
-  const handleAnalyse = async (file) => {
-    setLoading(true);
-    try {
-      // Trigger YOLO analysis on the server
-      const res = await axios.get(`http://localhost:5000/upload/analyse/${file.id}`);
-
-      // Once analysis is done, navigate to AnalysePage
-      // You can pass annotated path via state
-      navigate(`/analyse/${file.id}`, { state: { annotatedPath: res.data.annotatedPath } });
-
-    } catch (err) {
-      console.error("Error analysing file:", err);
-      alert("Analysis failed. Check server logs.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   if (loading) return <p>Loading gallery...</p>;
   if (!files.length) return <p>No files uploaded yet.</p>;
 
@@ -69,19 +51,50 @@ export default function Gallery({ refreshFlag }) {
             )}
           </div>
 
-          {/* Info + Analyse button */}
+          {/* File Data*/}
           <div className="file-info">
-            <p><strong>Name:</strong> {file.original_name}</p>
-            <p><strong>Size:</strong> {(file.size / 1024).toFixed(2)} KB</p>
-            <p><strong>Resolution:</strong> {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}</p>
-            <p><strong>Uploaded At:</strong> {new Date(file.uploaded_at).toLocaleString()}</p>
+            {/* Line 1 - Original File Name | File Size*/}
+            <div className="info-line">
+              <p><strong>Original Name:</strong> {file.original_name}</p>
+              <p><strong>Size:</strong> {(file.size / 1024).toFixed(2)} KB</p>
+            </div>
+
+            {/* Line 2 - Resolution | FPS | Duration | Total Frames */}
+            <div className="info-line">
+              <p><strong>Resolution:</strong> 
+              {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}
+              </p>
+
+              {file.mime_type.startsWith("video/") && (
+                <>
+                  <p><strong>FPS:</strong> {file.fps ? file.fps.toFixed(2) : "N/A"}</p>
+                  <p><strong>Duration:</strong> 
+                    {file.duration ? `${file.duration.toFixed(2)} seconds` : "N/A"}
+                  </p>
+                  <p><strong>Total Frames:</strong> 
+                    {file.total_frames ?? "N/A"}
+                  </p>
+                </>
+              )}
+            </div>
             
-            <button
-              className="analyse-button"
-              onClick={() => handleAnalyse(file)}
-            >
-              Analyse
-            </button>
+            {/* Line 3 */}
+            <div className="info-line">
+              <p><strong>Uploaded At:</strong> {new Date(file.uploaded_at).toLocaleString()}</p>
+            </div>
+            
+            {/* Line 4 - Annotate frames | Ask to annotate 15 frames to add to the training dataset */}
+            <div className="info-line">
+              <button className="small-button">Choose frames for labelling</button>
+              <p>(15 Chosen) </p>
+            </div>
+
+            {/* Action buttons on right */}
+            <div className="file-actions">
+              <button className="small-button">Download Video</button>
+              <button className="small-button">Play / View</button>
+            </div>
+
           </div>
         </div>
       ))}

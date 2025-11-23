@@ -35,32 +35,65 @@
 /* Each file is a row */
 .file-row {
   display: flex;
-  align-items: flex-start; /* Align media and metadata at top */
-  margin-bottom: 1.5rem;
-  padding: 1rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
   border: 1px solid #ddd;
   border-radius: 8px;
   background-color: #f9f9f9;
+  width: 100%;
+  gap: 1rem;
+  position: relative;
 }
 
 /* Media on the left */
 .file-media img,
 .file-media video {
   max-width: 200px;
-  max-height: 200px;
+  max-height: 150px;
   border-radius: 6px;
   object-fit: cover;
-  margin-right: 1rem;
 }
 
 /* Metadata on the right */
 .file-info {
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  flex: 1;
+  font-size: 0.9rem;
+  line-height: 0rem;
+  gap: 0.1rem;
 }
 
-/* Optional: styling for each metadata line */
-.file-info p {
-  margin: 0.2rem 0;
+/* Each line of info */
+.info-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Make labelling button smaller */
+.small-button {
+  margin-top: 0.5rem;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Right-side action buttons stacked vertically */
+.file-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  align-items: flex-end;
+}
+
+.file-actions .small-button {
+  width: 120px;
+  text-align: center;
 }
