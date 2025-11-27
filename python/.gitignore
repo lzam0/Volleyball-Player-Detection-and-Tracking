@@ -1,2 +1,5 @@
-# ignore dataset files
-dataset/
+# ignore training video files
+training_videos/
+selected_frames/
+
+sam3/
