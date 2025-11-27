@@ -8,7 +8,7 @@ print("Torchvision version:", torchvision.__version__)
 print("CUDA is available:", torch.cuda.is_available())
 
 # Hugging Face Authentication
-HF_TOKEN = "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"
+HF_TOKEN = HF_TOKEN
 login(token=HF_TOKEN)
 print("Logged in to Hugging Face successfully!")
 

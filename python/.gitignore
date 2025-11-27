@@ -3,3 +3,5 @@ training_videos/
 selected_frames/
 
 sam3/
+
+.env
