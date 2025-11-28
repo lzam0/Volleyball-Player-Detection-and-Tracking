@@ -1,0 +1,7 @@
+# ignore training video files
+dataset/
+training_videos/
+
+sam3/
+
+.env
