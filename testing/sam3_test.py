@@ -5,7 +5,12 @@ from sam3.model.sam3_image_processor import Sam3Processor
 import supervision as sv
 from pathlib import Path
 from dotenv import load_dotenv
+from PIL import Image
+from typing import Optional
+import cv2
+import numpy as np
 
+# ------------------ Setup ------------------
 print("PyTorch version:", torch.__version__)
 print("Torchvision version:", torchvision.__version__)
 print("CUDA is available:", torch.cuda.is_available())
@@ -30,9 +35,8 @@ with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
 
 print("SAM3 model and processor loaded successfully.")
 
-# ------------------ Helper functions ------------------
+# ------------------ Helper Functions ------------------
 
-# Utilities to parse and visualise the result
 def from_sam(sam_result: dict) -> sv.Detections:
     xyxy = sam_result["boxes"].to(torch.float32).cpu().numpy()
     confidence = sam_result["scores"].to(torch.float32).cpu().numpy()
@@ -46,15 +50,11 @@ def from_sam(sam_result: dict) -> sv.Detections:
         mask=mask
     )
 
-from PIL import Image
-from typing import Optional
-
-# Creating annotation labels
+# Color palette for annotation
 COLOR = sv.ColorPalette.from_hex([
     "#ffff00", "#ff9b00", "#ff8080", "#ff66b2", "#ff66ff", "#b266ff",
     "#9999ff", "#3399ff", "#66ffff", "#33ff99", "#66ff66", "#99ff00"
 ])
-
 
 def annotate(image: Image.Image, detections: sv.Detections, label: Optional[str] = None) -> Image.Image:
     text_scale = sv.calculate_optimal_text_scale(resolution_wh=image.size)
@@ -91,7 +91,6 @@ def annotate(image: Image.Image, detections: sv.Detections, label: Optional[str]
 
     return annotated_image
 
-# Convert SAM3 detections to YOLO format
 def save_yolo_labels(detections: sv.Detections, image_size, output_file, class_id=0):
     img_w, img_h = image_size
     lines = []
@@ -107,52 +106,92 @@ def save_yolo_labels(detections: sv.Detections, image_size, output_file, class_i
         f.write("\n".join(lines))
     print(f"YOLO labels saved at {output_file}")
 
+# ------------------ Interactive Object Removal ------------------
+def interactive_remove_objects(image: Image.Image, detections: sv.Detections) -> sv.Detections:
+    """
+    Show the image with annotated objects and allow user to click to remove any false positives.
+    Press Enter to confirm when done.
+    """
+    img_cv = np.array(image)
+    img_cv = cv2.cvtColor(img_cv, cv2.COLOR_RGB2BGR)
 
-### -------------------- SAM 3 TEXT PROMPT 
+    # Make a copy of detections to modify
+    temp_detections = sv.Detections(
+        xyxy=detections.xyxy.copy(),
+        confidence=detections.confidence.copy(),
+        mask=detections.mask.copy() if detections.mask is not None else None
+    )
 
-from IPython.display import display
+    def mouse_callback(event, x, y, flags, param):
+        if event == cv2.EVENT_LBUTTONDOWN:
+            for i, (x_min, y_min, x_max, y_max) in enumerate(temp_detections.xyxy):
+                if x_min <= x <= x_max and y_min <= y <= y_max:
+                    temp_detections.xyxy = np.delete(temp_detections.xyxy, i, axis=0)
+                    temp_detections.confidence = np.delete(temp_detections.confidence, i)
+                    temp_detections.mask = np.delete(temp_detections.mask, i, axis=0)
+                    print(f"Removed object {i}")
+                    break
 
-# Folder containing images
+    cv2.namedWindow("Validate Detections", cv2.WINDOW_NORMAL)
+    cv2.setMouseCallback("Validate Detections", mouse_callback)
+
+    while True:
+        annotated = annotate(image, temp_detections, label=None)
+        annotated_cv = cv2.cvtColor(np.array(annotated), cv2.COLOR_RGB2BGR)
+        cv2.imshow("Validate Detections", annotated_cv)
+        key = cv2.waitKey(50) & 0xFF
+        if key == 13:  # Enter key
+            break
+
+    cv2.destroyWindow("Validate Detections")
+    return temp_detections
+
+# ------------------ Main Processing ------------------
+
 folder_name = "training_video"
-frames_dir = Path(__file__).parent / "dataset" / "frames" / "preprocessed" /folder_name
+frames_dir = Path(__file__).parent / "dataset" / "frames" / "preprocessed" / folder_name
 output_images_dir = Path(__file__).parent / "dataset" / "images" / folder_name
 output_images_dir.mkdir(parents=True, exist_ok=True)
 
-# YOLO labels directory
 yolo_labels_dir = Path(__file__).parent / "dataset" / "labels" / folder_name
 yolo_labels_dir.mkdir(parents=True, exist_ok=True)
 
-PROMPT = "players"
+PROMPT_1 = "players"
+PROMPT_2 = "ball"
 
-# Loop through all images in the folder
-for img_path in frames_dir.glob("*.png"):  # or *.jpg for jpg files
-    print(f"Processing {img_path.name}...")
-
-    # Load image
+for img_path in frames_dir.glob("*.png"):
     image = Image.open(img_path).convert("RGB")
 
-    # Run SAM3 inference
     inference_state = processor.set_image(image)
-    inference_state = processor.set_text_prompt(state=inference_state, prompt=PROMPT)
+    
+    # Players detection
+    inference_state = processor.set_text_prompt(state=inference_state, prompt=PROMPT_1)
+    detections_1 = from_sam(inference_state)
+    detections_1 = detections_1[detections_1.confidence > 0.6]
+    detections_1 = interactive_remove_objects(image, detections_1)
 
-    # Convert SAM3 result to Detections
-    detections = from_sam(sam_result=inference_state)
-    detections = detections[detections.confidence > 0.5]
+    # Ball detection
+    inference_state = processor.set_text_prompt(state=inference_state, prompt=PROMPT_2)
+    detections_2 = from_sam(inference_state)
+    detections_2 = detections_2[detections_2.confidence > 0.6]
+    detections_2 = interactive_remove_objects(image, detections_2)
 
-    print(f"Detected {len(detections)} {PROMPT} in {img_path.name}")
-
-    # Annotate image
-    annotated_image = annotate(image, detections, label=PROMPT)
+    # Annotate separately or merge
+    annotated_image = annotate(image, detections_1, label=PROMPT_1)
+    annotated_image = annotate(annotated_image, detections_2, label=PROMPT_2)
 
     # Save annotated image
     output_image_path = output_images_dir / f"{img_path.stem}_annotated.png"
     annotated_image.save(output_image_path)
 
-    # # Save YOLO labels
-    # yolo_output_path = yolo_labels_dir / f"{img_path.stem}.txt"
-    # save_yolo_labels(detections, image.size, yolo_output_path)
+    # Save YOLO labels (merge detections for one label file)
+    combined_detections = sv.Detections(
+        xyxy=np.vstack([detections_1.xyxy, detections_2.xyxy]),
+        confidence=np.hstack([detections_1.confidence, detections_2.confidence]),
+        mask=np.vstack([detections_1.mask, detections_2.mask])
+    )
+    save_yolo_labels(combined_detections, image.size, yolo_labels_dir / f"{img_path.stem}.txt")
 
     print(f"Saved annotated image and YOLO labels for {img_path.name}\n")
 
 print("All images processed successfully!")
-
