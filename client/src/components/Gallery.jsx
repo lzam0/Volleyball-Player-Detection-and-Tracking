@@ -29,6 +29,11 @@ export default function Gallery({ refreshFlag }) {
     fetchFiles();
   }, [refreshFlag]); // Refresh the page when upload successful
 
+  // Annotation Page
+  const onClickAnnotate = () => {
+    navigate("/Annotate");
+  };
+
   if (loading) return <p>Loading gallery...</p>;
   if (!files.length) return <p>No files uploaded yet.</p>;
 
@@ -84,7 +89,7 @@ export default function Gallery({ refreshFlag }) {
             </div>
             
             {/* Line 4 - Annotate frames | Ask to annotate 15 frames to add to the training dataset */}
-            <div className="info-line">
+            <div onClick={onClickAnnotate} className="info-line">
               <button className="small-button">Choose frames for labelling</button>
               <p>(15 Chosen) </p>
             </div>

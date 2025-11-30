@@ -8,7 +8,9 @@ function Navbar() {
       <div className="navbar-logo">UseCV</div>
       <ul className="navbar-links">
         <li><Link to="/">Home</Link></li>
-        <li><Link to="/UploadPage">Upload</Link></li>
+        <li><Link to="/Login">Login</Link></li>
+        <li><Link to="/Training">Training</Link></li>
+        
       </ul>
     </nav>
   );

@@ -9,6 +9,9 @@ import Navbar from "./components/Navbar";
 // Pages
 import UploadPage from "./page/UploadPage";
 import AnalysePage from "./page/AnalysePage";
+import Training from "./page/Training";
+import Annotate from "./page/Annotate";
+
 
 function Home() {
   return (
@@ -30,17 +33,16 @@ function Home() {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <Router>
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/Uploadpage" element={<UploadPage />} />
+        <Route path="/Training" element={<Training />} />
         <Route path="/analyse/:fileId" element={<AnalysePage />} />
+        <Route path="/Annotate" element={<Annotate />} />
       </Routes>
     </Router>
   );
 }
-
-export default App;
