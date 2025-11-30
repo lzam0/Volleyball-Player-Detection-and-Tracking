@@ -1,5 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-
+import { BrowserRouter as Router, Routes, Route, useNavigate } from "react-router-dom";
 // CSS
 import "./App.css";
 
@@ -7,13 +6,20 @@ import "./App.css";
 import Navbar from "./components/Navbar";
 
 // Pages
-import UploadPage from "./page/UploadPage";
+import Login from "./page/Login";
 import AnalysePage from "./page/AnalysePage";
 import Training from "./page/Training";
 import Annotate from "./page/Annotate";
 
 
 function Home() {
+  const navigate = useNavigate(); 
+
+  // Redirect to Login Page
+  const navigateToLogin = () => {
+    navigate("/Login");
+  };
+
   return (
     <div className="app-container">
       <div>
@@ -28,6 +34,7 @@ function Home() {
             which contains 80 different object classes including people, vehicles, animals, and everyday items. This extensive training allows the model
             to accurately detect and classify a wide variety of objects in images.
           </p>
+          <button onClick={navigateToLogin}>Login to Start</button>
       </div>
     </div>
   );
@@ -39,6 +46,7 @@ export default function App() {
       <Navbar />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/Login" element={<Login />} />
         <Route path="/Training" element={<Training />} />
         <Route path="/analyse/:fileId" element={<AnalysePage />} />
         <Route path="/Annotate" element={<Annotate />} />

@@ -6,8 +6,10 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
     user_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    username VARCHAR(50) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 ---------------------------------------------------------
@@ -88,6 +90,7 @@ ON CONFLICT (class_name) DO NOTHING;
 ---------------------------------------------------------
 -- INSERT EXAMPLE USER
 ---------------------------------------------------------
-INSERT INTO users (username, password_hash)
-VALUES ('lzamb25', '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du')
-ON CONFLICT (username) DO NOTHING;
+INSERT INTO users (email, password_hash)
+VALUES ('itsleihl@email.com',
+        '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du') --- 123
+ON CONFLICT DO NOTHING;

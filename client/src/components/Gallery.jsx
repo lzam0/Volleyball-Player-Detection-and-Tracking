@@ -30,7 +30,7 @@ export default function Gallery({ refreshFlag }) {
   }, [refreshFlag]); // Refresh the page when upload successful
 
   // Annotation Page
-  const onClickAnnotate = () => {
+  const navigateToAnnotate = () => {
     navigate("/Annotate");
   };
 
@@ -89,9 +89,9 @@ export default function Gallery({ refreshFlag }) {
             </div>
             
             {/* Line 4 - Annotate frames | Ask to annotate 15 frames to add to the training dataset */}
-            <div onClick={onClickAnnotate} className="info-line">
-              <button className="small-button">Choose frames for labelling</button>
-              <p>(15 Chosen) </p>
+            <div onClick={navigateToAnnotate} className="info-line">
+              <button className="small-button">Label Frames for Training</button>
+              <p>(15 Frames Chosen) </p>
             </div>
 
             {/* Action buttons on right */}

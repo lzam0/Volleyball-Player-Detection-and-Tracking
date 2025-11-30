@@ -1,12 +1,17 @@
-require('dotenv').config();
 const express = require('express');
+const cookieParser = require("cookie-parser");
 const cors = require ("cors");
 const path = require('path');
+const dotenv = require("dotenv");
+
+dotenv.config();
 
 // Routes
+const authRoutes = require("./routes/auth");
 const fileRoutes = require('./routes/fileRoutes');
 const uploadDir = process.env.UPLOAD_DIR
 
+// Initialize express app
 const app = express();
 
 // Middleware front end communication
@@ -15,6 +20,15 @@ app.use(cors({
   methods: ["GET", "POST"],
   credentials: true
 }));
+
+// parse JSON requests
+app.use(express.json());
+
+// parse cookies
+app.use(cookieParser());
+
+// Login Page Route
+app.use("/api", authRoutes);
 
 // Static folder to serve uploaded files
 app.use("/storage", express.static("storage"));

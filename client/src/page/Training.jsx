@@ -6,7 +6,6 @@ import axios from "axios";
 import "../App.css";
 
 // Components
-import Navbar from "../components/Navbar";
 import FileUpload from "../components/FileUpload";
 import Gallery from "../components/Gallery";
 
