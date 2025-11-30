@@ -1,0 +1,42 @@
+.login-form {
+  max-width: 400px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login-form label {
+  font-weight: bold;
+}
+
+.login-form input {
+  padding: 0.7rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 1rem;
+}
+
+.submit-button {
+  padding: 0.8rem;
+  border: none;
+  background-color: #2a72ff;
+  color: white;
+  font-size: 1rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.submit-button:hover {
+  background-color: #1c5bd6;
+}
+
+.error-text {
+  color: red;
+  margin-top: 1rem;
+}
+
+.success-text {
+  color: green;
+  margin-top: 1rem;
+}

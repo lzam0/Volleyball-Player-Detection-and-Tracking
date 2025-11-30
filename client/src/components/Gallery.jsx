@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
-import "./Files.css";
+import "../styles/Files.css";
 
 export default function Gallery({ refreshFlag }) {
   const [files, setFiles] = useState([]);
