@@ -61,13 +61,13 @@ class AuthController {
 
   // Logout method to clear the authentication cookie
   static logout(req, res) {
+    console.log("User logged out");
     res.clearCookie("token", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
     });
-
     return res.status(200).json({
       message: "Logged out successfully"
     });

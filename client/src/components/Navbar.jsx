@@ -7,6 +7,23 @@ export default function Navbar() {
   const { user, logout } = useContext(AuthContext);
   console.log("Navbar user:", user);
 
+  const handleLogout = async () => {
+    try {
+      const response = await fetch("http://localhost:5000/api/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (response.ok) {
+        logout();
+      } else {
+        console.error("Logout failed");
+      }
+    } catch (err) {
+      console.error(err)
+    }
+  };
+
   return (
     <nav className="navbar">
       <div className="nav-left">
@@ -31,7 +48,7 @@ export default function Navbar() {
         {user && (
         <div className="navbar-user">
           <p>Logged in as: {user.first_name} {user.last_name}</p>
-          <button onClick={logout}>Logout</button>
+          <button onClick={handleLogout}>Logout</button>
         </div>
       )}
       </div>
