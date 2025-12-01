@@ -2,9 +2,12 @@ const jwt = require('jsonwebtoken');
 
 function authenticateToken(req, res, next) {
   console.log('Authenticating token...');
+
+  // Check Authorization header first
   const token = req.cookies?.token;
   console.log('Token:', token);
 
+  // If no token, return unauthorized
   if (!token) {
     console.log('No token found, redirecting to /login');
     return res.status(401).json({ message: "Unauthorized" }); // error 401

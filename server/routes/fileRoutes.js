@@ -1,12 +1,15 @@
 const express = require('express');
 const router = express.Router();
 
+const authenticateToken = require('../middleware/authMiddleware');
+
 const UploadController = require('../controllers/uploadController');
 const FilesController = require('../controllers/filesController');
 
 // Post request to upload a file
 router.post(
   '/',
+  authenticateToken, // Ensure user is authenticated
   UploadController.uploadFile(), // Multer middleware handles file upload
   UploadController.saveFileMetadata // Save metadata to database
 );

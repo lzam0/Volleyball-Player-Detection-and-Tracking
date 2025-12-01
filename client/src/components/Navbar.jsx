@@ -1,18 +1,41 @@
+import { useContext } from "react";
 import { Link } from "react-router-dom";
 import "../styles/Navbar.css";
+import { AuthContext } from "../context/AuthContext";
 
-function Navbar() {
+export default function Navbar() {
+  const { user, logout } = useContext(AuthContext);
+  console.log("Navbar user:", user);
+
   return (
     <nav className="navbar">
-      <div className="navbar-logo">UseCV</div>
-      <ul className="navbar-links">
-        <li><Link to="/">Home</Link></li>
-        <li><Link to="/Login">Login</Link></li>
-        <li><Link to="/Training">Training</Link></li>
-        
-      </ul>
+      <div className="nav-left">
+        <div className="navbar-logo">UseCV</div>
+        <ul className="navbar-links">
+          <li><Link to="/">Home</Link></li>
+
+          {!user && (
+            <li><Link to="/Login">Login</Link></li>
+          )}
+
+          {user && (
+            <>
+              <li><Link to="/Training">Training</Link></li>
+              <li><Link to="/Analyse">Analyse</Link></li>
+            </>
+          )}
+        </ul>
+      </div>
+
+      <div className="nav-right">
+        {user && (
+        <div className="navbar-user">
+          <p>Logged in as: {user.first_name} {user.last_name}</p>
+          <button onClick={logout}>Logout</button>
+        </div>
+      )}
+      </div>
     </nav>
   );
 }
 
-export default Navbar;

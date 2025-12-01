@@ -35,10 +35,10 @@ const storage = multer.diskStorage({
 
     // what multer should name the files
     filename: (req, file, cb) => {
-        // generate a unique filename - by curr timestamp + random number to prevent duplicate names
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        // generate a unique filename - by userid +  curr timestamp + random number to prevent duplicate names
+        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
 
-        // get the file extension (e.g., .jpg, .png)
+        // get the file extension (e.g., .mp4 .jpg, .png)
         const ext = path.extname(file.originalname);
 
         // set the file name
@@ -119,20 +119,23 @@ class UploadController {
                     }
                 }
             }
-            
+
+            // Get user ID from request
+            const userId = req.user?.id || null;
+
             // Insert metadata into database
             const savedFile = await FileModel.insertFile({
+                user_id: userId || null,
                 filename,
                 original_name: originalname,
-                path: filePath,
+                file_path: filePath,
                 mime_type: mimetype,
                 size,
                 width,
                 height,
                 fps,
                 duration,
-                total_frames: totalFrames,
-                user_id: req.user?.id || null
+                total_frames: totalFrames
             });
 
             // Success response

@@ -11,6 +11,12 @@ import AnalysePage from "./page/AnalysePage";
 import Training from "./page/Training";
 import Annotate from "./page/Annotate";
 
+// Context
+import { AuthProvider } from "./context/AuthContext";
+
+// Protected Route
+import ProtectedRoute from "./components/ProtectedRoute";
+
 
 function Home() {
   const navigate = useNavigate(); 
@@ -42,15 +48,31 @@ function Home() {
 
 export default function App() {
   return (
-    <Router>
-      <Navbar />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/Login" element={<Login />} />
-        <Route path="/Training" element={<Training />} />
-        <Route path="/analyse/:fileId" element={<AnalysePage />} />
-        <Route path="/Annotate" element={<Annotate />} />
-      </Routes>
-    </Router>
+    <AuthProvider>
+      <Router>
+        <Navbar />
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/Login" element={<Login />} />
+          <Route
+            path="/Training"
+            element={
+              <ProtectedRoute>
+                <Training />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/Annotate"
+            element={
+              <ProtectedRoute>
+                <Annotate />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/analyse/:fileId" element={<AnalysePage />} />
+        </Routes>
+      </Router>
+    </AuthProvider>
   );
 }

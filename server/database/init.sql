@@ -7,7 +7,19 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE IF NOT EXISTS users (
     user_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     email VARCHAR(255) UNIQUE NOT NULL,
-    password_hash VARCHAR(255) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL
+);
+
+---------------------------------------------------------
+-- PROFILE TABLE
+---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS profile(
+    profile_id SERIAL PRIMARY KEY,
+    user_id UUID UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
+    
+    first_name VARCHAR(100),
+    last_name VARCHAR(100),
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -91,6 +103,12 @@ ON CONFLICT (class_name) DO NOTHING;
 -- INSERT EXAMPLE USER
 ---------------------------------------------------------
 INSERT INTO users (email, password_hash)
-VALUES ('itsleihl@email.com',
+VALUES ('leihl@email.com',
         '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du') --- 123
 ON CONFLICT DO NOTHING;
+
+INSERT INTO profile (user_id, first_name, last_name, created_at, updated_at)
+SELECT user_id, 'Leihl', 'Z', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM users
+WHERE email = 'leihl@email.com'
+ON CONFLICT (user_id) DO NOTHING;

@@ -30,10 +30,26 @@ class AuthController {
         { expiresIn: '1h' }
       );
 
-      res.cookie('token', token, { httpOnly: true });
+      // Set token in HTTP-only cookie
+      res.cookie('token', token, {
+        httpOnly: true, // prevent client-side JS access
+        secure: process.env.NODE_ENV === 'production', // use secure cookies in production
+        sameSite: 'lax', // prevent CSRF
+        maxAge: 60 * 60 * 1000
+      });
+
 
       // Create Successful Login Message
-      return res.status(200).json({ message: 'Login successful', token });
+      return res.status(200).json({
+        message: 'Login successful',
+        token,
+        user: {
+          user_id: user.user_id,
+          email: user.email,
+          first_name: user.first_name,
+          last_name: user.last_name
+        }
+      });
 
     } catch (err) {
       console.error(err);

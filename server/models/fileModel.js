@@ -26,27 +26,43 @@ class FileModel {
     }
 
     static async insertFile({
-        filename, original_name, path, mime_type, size, width, height,
+        user_id = null,
+        filename,
+        original_name,
+        file_path,
+        mime_type,
+        size,
+        width = null,
+        height = null,
         fps = null,
-duration = null,
-        total_frames = null,
-        user_id = null
+        duration = null,
+        total_frames = null
     }) {
         const query = `
             INSERT INTO files 
-            (filename, original_name, path, mime_type, size, width, height, fps, duration, total_frames, user_id)
+            (user_id, filename, original_name, path, mime_type, size, width, height, fps, duration, total_frames)
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
             RETURNING *;
         `;
 
         const values = [
-            filename, original_name, path, mime_type,
-            size, width, height, fps, duration, total_frames, user_id
+            user_id,
+            filename,
+            original_name,
+            file_path,
+            mime_type,
+            size,
+            width,
+            height,
+            fps,
+            duration,
+            total_frames
         ];
 
         const result = await pool.query(query, values);
         return result.rows[0];
     }
+
 
 }
 
