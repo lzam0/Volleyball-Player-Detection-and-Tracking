@@ -9,12 +9,12 @@ export default function Navbar() {
 
   const handleLogout = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/logout", {
+      const res = await fetch("http://localhost:5000/api/logout", {
         method: "POST",
         credentials: "include",
       });
 
-      if (response.ok) {
+      if (res.ok) {
         logout();
       } else {
         console.error("Logout failed");

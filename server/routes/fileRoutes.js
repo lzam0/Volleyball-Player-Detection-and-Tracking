@@ -14,7 +14,6 @@ router.post(
   UploadController.saveFileMetadata // Save metadata to database
 );
 
-
 // Fetch all files
 router.get('/', FilesController.getAllFiles);
 

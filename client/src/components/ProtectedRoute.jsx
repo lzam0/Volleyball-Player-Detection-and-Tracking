@@ -3,13 +3,11 @@ import { Navigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 
 export default function ProtectedRoute({ children }) {
-  const { user } = useContext(AuthContext);
+  const { user, loading } = useContext(AuthContext);
 
-  // If no user is logged in, redirect to login
-  if (!user) {
-    return <Navigate to="/Login" replace />;
-  }
+  if (loading) return <p>Loading...</p>;
 
-  // Otherwise, render the protected page
+  if (!user) return <Navigate to="/Login" replace />;
+
   return children;
 }
