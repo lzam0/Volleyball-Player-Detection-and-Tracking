@@ -20,10 +20,11 @@ router.get('/', FilesController.getAllFiles);
 // Fetch files by user
 router.get('/user/:userId', FilesController.getFilesByUserId);
 
-// New route for YOLO analysis
-router.get('/analyse/:id', FilesController.analyseFileById);
-
 // Fetch a single file by ID
 router.get('/:id', FilesController.getFileById);
+
+/// not important
+// New route for YOLO analysis
+router.get('/analyse/:id', FilesController.analyseFileById);
 
 module.exports = router;

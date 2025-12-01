@@ -11,7 +11,6 @@ const ffmpeg = require('fluent-ffmpeg');
 const FileModel = require('../models/fileModel');
 
 // Ensure upload directory exists
-// Ensure upload directory exists
 const uploadDir = process.env.UPLOAD_DIR || 'uploads';
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
@@ -28,21 +27,26 @@ const allowedTypes = [
 
 // Multer Setup
 const storage = multer.diskStorage({
-    // where multer should upload the files
     destination: (req, file, cb) => {
-    cb(null, uploadDir);
-    },
-
-    // what multer should name the files
-    filename: (req, file, cb) => {
-        // generate a unique filename - by userid +  curr timestamp + random number to prevent duplicate names
+        // generate a unique filename
         const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-
-        // get the file extension (e.g., .mp4 .jpg, .png)
         const ext = path.extname(file.originalname);
+        const newFileName = file.fieldname + '-' + uniqueSuffix;
 
-        // set the file name
-        cb(null, file.fieldname + '-' + uniqueSuffix + ext);
+        // create a folder for this file inside storage/
+        const folderPath = path.join(uploadDir, newFileName);
+        if (!fs.existsSync(folderPath)) fs.mkdirSync(folderPath, { recursive: true });
+
+        // store the folder path in req so we can use it in filename
+        req.newFileFolder = folderPath;
+        req.newFileNameOnly = newFileName + ext;
+        
+        // set destination to the new folder
+        cb(null, folderPath);
+    },
+    filename: (req, file, cb) => {
+        // the file will be saved as newFileName + extension inside its own folder
+        cb(null, req.newFileNameOnly);
     }
 });
 

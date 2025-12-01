@@ -37,11 +37,6 @@ export default function Login() {
       // parse JSON response
       const data = await response.json();
 
-      // store token data in local storage
-      if (data.token) {
-        localStorage.setItem("token", data.token);
-      }
-
       // if response not ok, throw error
       if (!response.ok) {
         throw new Error(data.message || "Login failed");

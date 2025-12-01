@@ -85,14 +85,32 @@ export default function Gallery({ refreshFlag }) {
             
             {/* Line 3 */}
             <div className="info-line">
-              <p><strong>Uploaded At:</strong> {new Date(file.uploaded_at).toLocaleString()}</p>
+              <button
+                className="small-button"
+                onClick={async () => {
+                  try {
+                    // Call backend to split frames, sending credentials
+                    const res = await axios.post(
+                      `http://localhost:5000/video/split/${file.id}`,
+                      {},
+                      { withCredentials: true }
+                    );
+                    console.log(res.data.message);
+
+                    // Navigate to annotation page after frames are ready
+                    navigate("/Annotate", { state: { fileId: file.id } });
+                  } catch (err) {
+                    console.error("Failed to extract frames:", err);
+                    alert("Failed to extract frames. Check console for details.");
+                  }
+                }}
+              >
+                Label Frames for Training
+              </button>
+
+              <p>(15 Frames Chosen)</p>
             </div>
-            
-            {/* Line 4 - Annotate frames | Ask to annotate 15 frames to add to the training dataset */}
-            <div onClick={navigateToAnnotate} className="info-line">
-              <button className="small-button">Label Frames for Training</button>
-              <p>(15 Frames Chosen) </p>
-            </div>
+
 
             {/* Action buttons on right */}
             <div className="file-actions">

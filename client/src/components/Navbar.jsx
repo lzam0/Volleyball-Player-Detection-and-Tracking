@@ -46,12 +46,13 @@ export default function Navbar() {
 
       <div className="nav-right">
         {user && (
-        <div className="navbar-user">
-          <p>Logged in as: {user.first_name} {user.last_name}</p>
-          <button onClick={handleLogout}>Logout</button>
-        </div>
-      )}
+          <div className="navbar-user" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <p>Logged in as: <b>{user.first_name} {user.last_name}</b></p>
+            <button onClick={handleLogout}>Logout</button>
+          </div>
+        )}
       </div>
+
     </nav>
   );
 }

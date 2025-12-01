@@ -9,40 +9,32 @@ dotenv.config();
 // Routes
 const authRoutes = require("./routes/auth");
 const fileRoutes = require('./routes/fileRoutes');
-const uploadDir = process.env.UPLOAD_DIR
+const videoRoutes = require("./routes/videoRoutes");
 
 // Initialize express app
 const app = express();
 
 // Middleware front end communication
 app.use(cors({
-  origin: "http://localhost:5173", // frontend URL
+  origin: "http://localhost:5173",
   methods: ["GET", "POST"],
   credentials: true
 }));
 
-// parse JSON requests
 app.use(express.json());
-
-// parse cookies
 app.use(cookieParser());
 
 // Login Page Route
 app.use("/api", authRoutes);
 
-// Static folder to serve uploaded files
-app.use("/storage", express.static("storage"));
-
-// Ensure upload directory exists
-app.use('/storage', express.static(uploadDir));
-
-// Serve files in the storage folder
-app.use('/uploads', express.static(path.join(__dirname, 'storage')));
-app.use('/results', express.static(path.join(__dirname, 'results')));
-
+// Static folders
+const uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, "storage");
+app.use("/storage", express.static(uploadDir));   // serve uploaded files
+app.use("/results", express.static(path.join(__dirname, 'results'))); // results like processed frames
 
 // Routes
 app.use("/upload", fileRoutes);
+app.use("/video", videoRoutes);
 
 // Start Server
 app.listen(5000, () => console.log("🛰️ Server running on port 5000 🛰️"));

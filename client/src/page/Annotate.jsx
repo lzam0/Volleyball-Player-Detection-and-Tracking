@@ -1,14 +1,21 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
+
+// UI Components
 import { Card, CardContent } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "../components/ui/toggle-group";
 import { ScrollArea } from "../components/ui/scroll-area";
+
+// Styles
 import '../styles/annotate.css';
 
 export default function AnnotatePage() {
   const [clickType, setClickType] = useState("positive");
   const [objectClass, setObjectClass] = useState("players");
 
+  const location = useLocation();
+  const { fileId } = location.state;
   return (
     <div>
       <div className="annotate-page">
