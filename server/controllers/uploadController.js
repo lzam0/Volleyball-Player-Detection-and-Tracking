@@ -121,7 +121,7 @@ class UploadController {
             }
 
             // Get user ID from request
-            const userId = req.user?.id || null;
+            const userId = req.user?.user_id || null;
 
             // Insert metadata into database
             const savedFile = await FileModel.insertFile({
@@ -137,6 +137,8 @@ class UploadController {
                 duration,
                 total_frames: totalFrames
             });
+            
+            console.log("USER FROM TOKEN:", req.user);
 
             // Success response
             return res.status(200).json({

@@ -48,6 +48,7 @@ export default function Training() {
     fetch("http://localhost:5000/upload", {
         method: "POST",
         body: formData,
+        credentials: "include",
     })
         .then((res) => res.json())
         .then((data) => {

@@ -47,7 +47,7 @@ function UploadPage() {
     fetch("http://localhost:5000/upload", {
       method: "POST",
       body: formData,
-      credentials: "include", // include cookies for authentication
+      credentials: "include",
     })
       .then((res) => res.json())
       .then((data) => {

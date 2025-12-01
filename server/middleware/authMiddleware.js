@@ -5,7 +5,6 @@ function authenticateToken(req, res, next) {
 
   // Check Authorization header first
   const token = req.cookies?.token;
-  console.log('Token:', token);
 
   // If no token, return unauthorized
   if (!token) {
