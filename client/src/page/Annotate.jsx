@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 // UI Components
@@ -13,9 +13,30 @@ import '../styles/annotate.css';
 export default function AnnotatePage() {
   const [clickType, setClickType] = useState("positive");
   const [objectClass, setObjectClass] = useState("players");
+  const [frames, setFrames] = useState([]);
+  const [currentFrame, setCurrentFrame]  = useState(null);
 
+  // Get fileId from location state
   const location = useLocation();
   const { fileId } = location.state;
+
+  useEffect(() => {
+    async function fetchFrames() {
+      try {
+        const res = await fetch(`http://localhost:5000/api/files/${fileId}/frames`);
+        if (!res.ok) throw new Error("Failed to fetch frames");
+
+        const data = await res.json();
+        setFrames(data.frames);
+        if (data.frames.length > 0) setCurrentFrame(data.frames[0]); // show first frame
+      } catch (err) {
+        console.error("Fetch failed loading frames:", err);
+      }
+    }
+
+    fetchFrames();
+  }, [fileId]);
+  
   return (
     <div>
       <div className="annotate-page">
@@ -27,7 +48,11 @@ export default function AnnotatePage() {
             <CardContent className="card-content">
               <h2 className="card-title">Original Frame</h2>
               <div className="image-frame">
-                <span className="placeholder-text">Original image preview</span>
+                {currentFrame ? (
+                  <img src={`http://localhost:5000${currentFrame}`} alt="Original Frame" />
+                ) : (
+                  <span className="placeholder-text">Loading...</span>
+                )}
               </div>
 
               <div className="controls">
