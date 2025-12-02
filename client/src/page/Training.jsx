@@ -87,6 +87,13 @@ export default function Training() {
                     <p>View uploaded training footage and selected frames for labelling here.</p>
                     <p>The upload gallery displays the meta data of each video uploaded. There has been 15 frames your training videos selected for labelling</p>
                     <Gallery refreshFlag={refreshGallery} />
+                    <p>After training all 15 frames, the program will then run image augmentation</p>
+                </div>
+
+                <div className="large-widget">
+                    <h2>Training Progress</h2>
+                    <p>Monitor the progress of your model training here.</p>
+                    <p>Model training functionality coming soon!</p>
                 </div>
             </div>
         </div>

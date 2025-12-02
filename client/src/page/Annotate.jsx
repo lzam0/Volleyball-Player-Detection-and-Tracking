@@ -49,7 +49,7 @@ export default function AnnotatePage() {
               <h2 className="card-title">Original Frame</h2>
               <div className="image-frame">
                 {currentFrame ? (
-                  <img src={`http://localhost:5000${currentFrame}`} alt="Original Frame" />
+                  <img src={`http://localhost:5000${currentFrame}`} alt="Original Frame"/>
                 ) : (
                   <span className="placeholder-text">Loading...</span>
                 )}

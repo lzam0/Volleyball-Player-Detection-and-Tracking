@@ -105,7 +105,7 @@ export default function Gallery({ refreshFlag }) {
                   }
                 }}
               >
-                Label Frames for Training
+                Label Frames
               </button>
 
               <p>(15 Frames Chosen)</p>

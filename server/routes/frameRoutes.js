@@ -21,6 +21,7 @@ router.get('/files/:id/frames', async (req, res) => {
       'frames'
     );
 
+    // Check if frames directory exists
     if (!fs.existsSync(framesDir)) return res.status(404).json({ error: "Frames not found" });
 
     // List all PNG frames

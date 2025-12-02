@@ -112,3 +112,14 @@ SELECT user_id, 'Leihl', 'Z', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM users
 WHERE email = 'leihl@email.com'
 ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO users (email, password_hash)
+VALUES ('admin@email.com',
+        '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du') --- 123
+ON CONFLICT DO NOTHING;
+
+INSERT INTO profile (user_id, first_name, last_name, created_at, updated_at)
+SELECT user_id, 'Admin', 'User', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+FROM users
+WHERE email = 'admin@email.com'
+ON CONFLICT (user_id) DO NOTHING;
