@@ -7,13 +7,22 @@ class VideoFrameExtractor:
         video_path: full path to video file
         num_frames: number of frames to extract
         """
-        self.video_path = Path(video_path)
+
+        cleaned_path = video_path.replace("\\", "/")
+
+        self.video_path = Path(cleaned_path).resolve()
+
         self.num_frames = num_frames
         self.output_folder = self.video_path.parent / "frames"  # frames folder inside video's folder
         self.output_folder.mkdir(parents=True, exist_ok=True)
 
     def extract_frames(self):
-        cap = cv2.VideoCapture(str(self.video_path))
+        # Final safe path for OpenCV
+        video_path = str(self.video_path.as_posix())
+
+        cap = cv2.VideoCapture(video_path, cv2.CAP_FFMPEG)
+
+
         if not cap.isOpened():
             print(f"Error: Could not open video {self.video_path}")
             return
@@ -38,10 +47,11 @@ class VideoFrameExtractor:
 if __name__ == "__main__":
     import sys
 
-    video_path = sys.argv[1]   # video path passed from Node.js
+    raw_video_path = sys.argv[1]
+    
+    safe_video_path = raw_video_path.replace("\\", "/")
 
-    # Splits into this many frames (default 15)
     num_frames = int(sys.argv[2]) if len(sys.argv) > 2 else 15
 
-    extractor = VideoFrameExtractor(video_path, num_frames)
+    extractor = VideoFrameExtractor(safe_video_path, num_frames)
     extractor.extract_frames()

@@ -9,10 +9,13 @@ class VideoFrameController {
         const { id } = req.params;
         try {
             const file = await FileModel.getFileById(id);
+            console.log("Fetched file:", file);
             if (!file) return res.status(404).json({ error: "File not found" });
 
             // Full file path from DB
-            const filePath = file.file_path;
+            const filePath = path.resolve(__dirname, '..', file.path);
+            console.log("File Path:", filePath);
+
 
             const pythonScript = path.join(__dirname, '..', 'python', 'split_video_to_frames.py');
 
