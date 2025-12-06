@@ -15,7 +15,7 @@ import '../styles/annotate.css';
 
 
 // Annotate Frame Page Content
-const AnnotateFrame = ({ currentFrame, points, setPoints, processedImage }) => {
+const AnnotateFrame = ({ currentFrame, points, setPoints }) => {
   const imgRef = useRef(null);
   const { user: currentUser } = useAuth();
 
@@ -25,10 +25,8 @@ const AnnotateFrame = ({ currentFrame, points, setPoints, processedImage }) => {
     const x = Math.round(e.clientX - rect.left);
     const y = Math.round(e.clientY - rect.top);
 
-    // Add point to UI
     setPoints([...points, { x, y }]);
 
-    // Send point to backend
     await fetch("http://localhost:5000/api/annotate-point", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -40,8 +38,6 @@ const AnnotateFrame = ({ currentFrame, points, setPoints, processedImage }) => {
       })
     });
   };
-
-  const handleClearPoints = () => setPoints([]);
 
   return (
     <div className="annotate-wrapper">
@@ -56,12 +52,6 @@ const AnnotateFrame = ({ currentFrame, points, setPoints, processedImage }) => {
       {points.map((p, index) => (
         <div key={index} className="annotation-point" style={{ left: p.x, top: p.y }} />
       ))}
-
-      {processedImage && (
-        <div className="processed-image-wrapper">
-          <img src={processedImage} alt="Segmented" className="processed-image" />
-        </div>
-      )}
     </div>
   );
 };
@@ -95,8 +85,24 @@ export default function AnnotatePage() {
     fetchFrames();
   }, [fileId]);
 
+  const handleNextFrame = () => {
+    if (!currentFrame || frames.length === 0) return;
+
+    const currentIndex = frames.indexOf(currentFrame);
+    const nextIndex = currentIndex + 1;
+
+    if (nextIndex < frames.length) {
+      setCurrentFrame(frames[nextIndex]);
+      setPoints([]); // reset clicks for the new frame
+      setProcessedImage(null); // reset processed image
+    } else {
+      alert("You are on the last frame!");
+    }
+  };
+
+
   const handleAnnotateFrame = async () => {
-    if (!currentFrame || points.length === 0) return;
+    if (!currentFrame) return; // Only check if a frame exists
 
     try {
       const response = await fetch("http://localhost:5000/api/process-frame", {
@@ -105,9 +111,9 @@ export default function AnnotatePage() {
         body: JSON.stringify({
           framePath: currentFrame,
           userId: currentUser.user_id,
-          points: points,
-          clickType,
-          objectClass
+          clickType,        // Optional, if your script uses it
+          objectClass       // e.g., 'players' or 'ball'
+          // points can be omitted
         })
       });
 
@@ -143,6 +149,7 @@ export default function AnnotatePage() {
             <div className="controls">
               <Button className="button" onClick={handleAnnotateFrame}>Annotate Image</Button>
               <Button variant="outline" className="button outline" onClick={handleClear}>Clear Clicks</Button>
+              <Button variant="secondary" className="button" onClick={handleNextFrame}>Next Frame</Button>
 
               <div className="click-type">
                 <p className="click-type-label">Click Type</p>
