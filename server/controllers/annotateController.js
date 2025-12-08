@@ -1,5 +1,3 @@
-// Run image segmenation on a given image (what ever image is currently active inside of the annotate page)
-
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
@@ -10,12 +8,9 @@ class AnnotateController {
     try {
       const { x, y, framePath, userId } = req.body;
 
-      console.log("Annotate point:", x, y, framePath, userId);
-
       if (!framePath) return res.status(400).json({ error: "No framePath provided." });
 
       const fullFramePath = path.join(__dirname, '..', framePath);
-
       const annotationsFile = path.join(
         path.dirname(fullFramePath),
         path.basename(fullFramePath, path.extname(fullFramePath)) + '_annotations.json'
@@ -23,14 +18,13 @@ class AnnotateController {
 
       let annotations = [];
       if (fs.existsSync(annotationsFile)) {
-        const data = fs.readFileSync(annotationsFile, 'utf-8');
-        annotations = JSON.parse(data);
+        annotations = JSON.parse(fs.readFileSync(annotationsFile, 'utf-8'));
       }
 
       annotations.push({ x, y, userId, timestamp: new Date().toISOString() });
       fs.writeFileSync(annotationsFile, JSON.stringify(annotations, null, 2));
 
-      res.json({ success: true, message: "Point annotation saved.", totalPoints: annotations.length });
+      res.json({ success: true, totalPoints: annotations.length });
     } catch (err) {
       console.error(err);
       res.status(500).json({ error: "Failed to save annotation point." });
@@ -41,7 +35,6 @@ class AnnotateController {
   async postFrame(req, res) {
     try {
       const { framePath } = req.body;
-
       if (!framePath) return res.status(400).json({ error: "No framePath provided" });
 
       const frameAbsolutePath = path.join(__dirname, "..", framePath);
@@ -51,7 +44,6 @@ class AnnotateController {
       // Ensure processed folder exists
       if (!fs.existsSync(processedDir)) fs.mkdirSync(processedDir, { recursive: true });
 
-      // Path to the Python script in the same folder
       const pythonScript = path.join(__dirname, '..', 'python', 'annotate.py');
 
       const pythonProcess = spawn("python", [
@@ -60,12 +52,14 @@ class AnnotateController {
         "--output", outputPath
       ]);
 
+      let stdoutData = "";
       pythonProcess.stdout.on("data", (data) => {
-        console.log(`Python stdout: ${data}`);
+        stdoutData += data.toString();
+        console.log(data.toString());
       });
 
       pythonProcess.stderr.on("data", (data) => {
-        console.error(`Python stderr: ${data}`);
+        console.error(data.toString());
       });
 
       pythonProcess.on("close", (code) => {
