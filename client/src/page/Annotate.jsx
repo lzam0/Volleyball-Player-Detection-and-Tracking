@@ -15,29 +15,42 @@ import '../styles/annotate.css';
 
 
 // Annotate Frame Page Content
-const AnnotateFrame = ({ currentFrame, points, setPoints }) => {
+const AnnotateFrame = ({ currentFrame, points, setPoints, clickType, objectClass}) => {
   const imgRef = useRef(null);
   const { user: currentUser } = useAuth();
 
   const handleClick = async (e) => {
     const img = imgRef.current;
     const rect = img.getBoundingClientRect();
-    const x = Math.round(e.clientX - rect.left);
-    const y = Math.round(e.clientY - rect.top);
 
-    setPoints([...points, { x, y }]);
+    // Get click coordinates relative to the displayed image (for UI)
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
 
+    // Add point for display
+    setPoints([...points, { x: clickX, y: clickY, type: clickType, objectClass }]);
+
+    // Scale coordinates for backend (natural image size)
+    const scaleX = img.naturalWidth / img.width;
+    const scaleY = img.naturalHeight / img.height;
+    const backendX = Math.round(clickX * scaleX);
+    const backendY = Math.round(clickY * scaleY);
+
+    // Send scaled point to backend
     await fetch("http://localhost:5000/api/annotate-point", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         framePath: currentFrame,
         userId: currentUser.user_id,
-        x,
-        y
+        x: backendX,
+        y: backendY,
+        type: clickType,
+        objectClass
       })
     });
   };
+
 
   return (
     <div className="annotate-wrapper">
@@ -50,8 +63,13 @@ const AnnotateFrame = ({ currentFrame, points, setPoints }) => {
       />
 
       {points.map((p, index) => (
-        <div key={index} className="annotation-point" style={{ left: p.x, top: p.y }} />
+        <div
+          key={index}
+          className={`annotation-point ${p.type}`} // positive or negative
+          style={{ left: p.x, top: p.y }}
+        />
       ))}
+
     </div>
   );
 };
@@ -102,30 +120,52 @@ export default function AnnotatePage() {
 
 
   const handleAnnotateFrame = async () => {
-    if (!currentFrame) return; // Only check if a frame exists
+    if (!currentFrame) {
+      console.warn("No current frame selected.");
+      return;
+    }
 
     try {
+      const payload = {
+        framePath: currentFrame,
+        userId: currentUser?.user_id,
+        clickType,      // 'positive' or 'negative'
+        objectClass,    // 'players' or 'ball'
+        points: points || [] // ensure array
+      };
+
+      console.log("Sending frame data to server:", payload);
+
       const response = await fetch("http://localhost:5000/api/process-frame", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          framePath: currentFrame,
-          userId: currentUser.user_id,
-          clickType,        // Optional, if your script uses it
-          objectClass       // e.g., 'players' or 'ball'
-          // points can be omitted
-        })
+        body: JSON.stringify(payload),
       });
 
-      const data = await response.json();
-      console.log("Processed frame:", data);
+      // Check if server responded
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error("Server returned error:", response.status, errorText);
+        alert(`Server error ${response.status}: ${errorText}`);
+        return;
+      }
 
-      // Update processed image
-      setProcessedImage(`http://localhost:5000/${data.processedImagePath}`);
+      const data = await response.json();
+      console.log("Processed frame response:", data);
+
+      if (data.success && data.processedImagePath) {
+        setProcessedImage(`http://localhost:5000/${data.processedImagePath}`);
+      } else {
+        console.warn("No processed image returned:", data);
+        alert("Processing failed: see console for details.");
+      }
+
     } catch (err) {
-      console.error("Error processing frame:", err);
+      console.error("Fetch failed:", err);
+      alert("Failed to fetch processed frame. Check server logs.");
     }
   };
+
 
   const handleClear = () => {
     setPoints([]);
@@ -140,7 +180,14 @@ export default function AnnotatePage() {
             <h2 className="card-title">Original Frame</h2>
             <div className="image-frame">
               {currentFrame ? (
-                <AnnotateFrame currentFrame={currentFrame} points={points} setPoints={setPoints} processedImage={processedImage} />
+                <AnnotateFrame
+                  currentFrame={currentFrame}
+                  points={points}
+                  setPoints={setPoints}
+                  clickType={clickType}
+                  processedImage={processedImage}
+                  objectClass={objectClass}
+                />
               ) : (
                 <div className="placeholder-text">Loading...</div>
               )}
@@ -152,10 +199,10 @@ export default function AnnotatePage() {
               <Button variant="secondary" className="button" onClick={handleNextFrame}>Next Frame</Button>
 
               <div className="click-type">
-                <p className="click-type-label">Click Type</p>
+                <p className="click-type-label">Add and Remove Objects</p>
                 <ToggleGroup type="single" value={clickType} onValueChange={setClickType}>
-                  <ToggleGroupItem value="positive" className="toggle-item">Positive</ToggleGroupItem>
-                  <ToggleGroupItem value="negative" className="toggle-item">Negative</ToggleGroupItem>
+                  <ToggleGroupItem value="positive" className="toggle-item">Add</ToggleGroupItem>
+                  <ToggleGroupItem value="negative" className="toggle-item">Remove</ToggleGroupItem>
                 </ToggleGroup>
               </div>
 

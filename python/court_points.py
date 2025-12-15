@@ -14,8 +14,8 @@ import random
 # point 10 - right close attack line
 
 class CourtMapper:
-    def __init__(self):
-        self.video_path = 'training_data.mp4'
+    def __init__(self, video_path):
+        self.video_path = video_path
         self.points = []
         self.frame = None
         self.court_coords = np.array([
@@ -45,7 +45,7 @@ class CourtMapper:
     def load_random_frame(self):
         # Open video file
         cap = cv2.VideoCapture(self.video_path)
-
+        print(self.video_path)
         # Check if video opened successfully
         if not cap.isOpened():
             print("Cannot open video")
@@ -75,11 +75,12 @@ class CourtMapper:
     def collect_points(self):
         # Display the frame and set mouse callback
         cv2.imshow("Select Court Points", self.frame)
-        cv2.setMouseCallback("Select Court Points", self._select_points_callback)
+        cv2.setMouseCallback("Select Court Points", self.select_points)
         
         # Click 10 points of the court
         while len(self.points) < 10:
-            cv2.waitKey(1)
+            if cv2.waitKey(20) & 0xFF == 27:  # allow ESC to quit
+                break
 
         # Close window
         cv2.destroyAllWindows()
@@ -99,7 +100,10 @@ class CourtMapper:
 
 # Main execution
 if __name__ == "__main__":
-    mapper = CourtMapper('training_data.mp4')
+    video_path = "python/training_videos/video3.mp4"
+
+
+    mapper = CourtMapper(video_path)
     mapper.load_random_frame()
     mapper.collect_points()
     mapper.save_homography()
