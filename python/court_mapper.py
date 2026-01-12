@@ -99,7 +99,7 @@ class CourtMapper:
 
 # Main execution
 if __name__ == "__main__":
-    mapper = CourtMapper('training_data.mp4')
+    mapper = CourtMapper()
     mapper.load_random_frame()
     mapper.collect_points()
     mapper.save_homography()
