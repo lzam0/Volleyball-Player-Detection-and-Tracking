@@ -1,161 +1,140 @@
+import os
 import cv2
 import numpy as np
-import os
-from ultralytics import YOLO
 from tqdm import tqdm
 
-# --- 1. SETTINGS & PATHS ---
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-VIDEO_PATH = os.path.join(SCRIPT_DIR, 'video3.mp4')
-COURT_IMG_PATH = os.path.join(SCRIPT_DIR, 'court.jpg')
+from court.court_mapper import CourtMapper
+from trackers.player import PlayerTracker
+from trackers.ball import BallTracker
+from utils.draw_utils import draw_bbox, draw_point, draw_label
+from utils.diagnostics import draw_court_boundary
+from utils.video_utils import overlay_tactical_view
 
-TACTICAL_OUTPUT = os.path.join(SCRIPT_DIR, 'tactical_analysis.mp4')
-DETECTION_OUTPUT = os.path.join(SCRIPT_DIR, 'detection_preview.mp4')
-
-JUMP_HEIGHT_THRESHOLD = 1.15 
-STABILIZE_FRAMES = 10         
-RECOVERY_DISTANCE_THRESHOLD = 60 # Pixels on the 2D court image to match "lost" players
-
-model = YOLO('yolo11n.pt') 
-
-# --- 2. HOMOGRAPHY SETUP ---
-src_pts = np.array([
-    [409, 538], [1494, 542], [1839, 1036], [159, 1039],
-    [310, 734], [1629, 737],
-    [350, 659], [269, 816], [1578, 663], [1687, 820]
-], dtype="float32")
-
-dst_pts = np.array([
-    [224, 226], [755, 223], [223, 1295], [754, 1293], # 1, 2, 3, 4
-    [221, 761], [756, 759],                          # 5, 6
-    [219, 581], [222, 937], [755, 580], [756, 938]    # 7, 8, 9, 10
-], dtype="float32")
-
-H, _ = cv2.findHomography(src_pts, dst_pts)
-court_boundary = src_pts[:4].astype(np.int32)
-
-def map_to_court(x, y, matrix):
-    point = np.array([[[x, y]]], dtype="float32")
-    transformed = cv2.perspectiveTransform(point, matrix)
-    return int(transformed[0][0][0]), int(transformed[0][0][1])
-
-# --- 3. PROCESSING SETUP ---
-court_img = cv2.imread(COURT_IMG_PATH)
-cap = cv2.VideoCapture(VIDEO_PATH)
-total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-fps = int(cap.get(cv2.CAP_PROP_FPS))
-orig_w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-orig_h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-
-h_out, w_out, _ = court_img.shape
-fourcc = cv2.VideoWriter_fourcc(*'mp4v') 
-out_tactical = cv2.VideoWriter(TACTICAL_OUTPUT, fourcc, fps, (w_out, h_out))
-out_detection = cv2.VideoWriter(DETECTION_OUTPUT, fourcc, fps, (orig_w, orig_h))
-
-# player_history stores: {actual_id: {'mapped_id': int, 'last_cx': int, 'last_cy': int, 'active': bool, ...}}
-player_history = {}
-
-print(f"Starting analysis. Saving to:\n1. {TACTICAL_OUTPUT}\n2. {DETECTION_OUTPUT}")
-
-for frame_idx in tqdm(range(total_frames), desc="Processing"):
-    ret, frame = cap.read()
-    if not ret: break
+def main():
+    # --- 1. CONFIGURATION ---
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
     
-    detection_frame = frame.copy()
-    current_court_view = court_img.copy()
+    VIDEO_PATH = os.path.join(SCRIPT_DIR, 'data/video3.mp4')
+    COURT_IMG_PATH = os.path.join(SCRIPT_DIR, 'data/court.jpg')
+    H_MATRIX_PATH = os.path.join(SCRIPT_DIR, 'court/homography_matrix.npy')
+    POINTS_CSV_PATH = os.path.join(SCRIPT_DIR, 'court/court_points.csv')
+    OUTPUT_PATH = os.path.join(SCRIPT_DIR, 'output/final_combined.mp4')
+    
+    if not os.path.exists(os.path.dirname(OUTPUT_PATH)):
+        os.makedirs(os.path.dirname(OUTPUT_PATH))
 
-    # Reduced confidence to 0.25 to help track diving players
-    results = model.track(frame, persist=True, classes=[0], conf=0.25, tracker="bytetrack.yaml", verbose=False)
+    # --- 2. ASSETS & CALIBRATION ---
+    court_img = cv2.imread(COURT_IMG_PATH)
+    if court_img is None:
+        print(f"Error: Could not load court image at {COURT_IMG_PATH}")
+        return
+    court_h, court_w, _ = court_img.shape # 980x1520
 
-    # Set all known players to inactive initially for this frame
-    for pid in player_history:
-        player_history[pid]['active'] = False
+    court_mapper = CourtMapper(VIDEO_PATH)
 
-    if results[0].boxes.id is not None:
-        boxes = results[0].boxes.xyxy.cpu().numpy()
-        track_ids = results[0].boxes.id.int().cpu().numpy()
+    # Destination pixels for your 980x1520 court.jpg
+    # Ensure these indices match the order you click in the video!
+    court_mapper.court_coords = np.array([
+        [224, 226], [755, 223], [223, 1295], [754, 1293], # 1, 2, 3, 4 (Corners)
+        [221, 761], [756, 759],                          # 5, 6 (Net)
+        [219, 581], [222, 937], [755, 580], [756, 938]   # 7, 8, 9, 10 (Attack Lines)
+    ], dtype='float32')
+
+    # Load points and compute H
+    if os.path.exists(H_MATRIX_PATH) and os.path.exists(POINTS_CSV_PATH):
+        print("Loading existing calibration...")
+        H = court_mapper.load_homography(H_MATRIX_PATH)
+        video_points = court_mapper.load_points_from_csv(POINTS_CSV_PATH)
+    else:
+        print("Calibration files missing. Starting manual selection...")
+        court_mapper.collect_points()
+        H = court_mapper.compute_homography()
+        court_mapper.save_homography(H_MATRIX_PATH)
+        court_mapper.save_points_to_csv(POINTS_CSV_PATH)
+        video_points = court_mapper.points
+
+    # --- 3. ZONE DEFINITIONS ---
+    # Convert points list to numpy array for CV2 polygon testing
+    all_pts = np.array(video_points, dtype=np.int32)
+    court_boundary = cv2.convexHull(all_pts).reshape((-1, 1, 2))
+    
+    # Far Court: IDs 1, 2, 6, 5 (Indices 0, 1, 5, 4)
+    far_pts = np.array([video_points[0], video_points[1], video_points[5], video_points[4]], dtype=np.int32)
+    # Close Court: IDs 3, 4, 6, 5 (Indices 2, 3, 5, 4)
+    close_pts = np.array([video_points[2], video_points[3], video_points[5], video_points[4]], dtype=np.int32)
+
+    # --- 4. TRACKER INITIALIZATION ---
+    player_tracker = PlayerTracker(
+        model_path='models/yolo11n.pt', 
+        court_boundary=court_boundary,
+        far_zone=far_pts.reshape((-1, 1, 2)),
+        close_zone=close_pts.reshape((-1, 1, 2)),
+        homography_matrix=H
+    )
+    ball_tracker = BallTracker()
+
+    # --- 5. VIDEO PROCESSING ---
+    cap = cv2.VideoCapture(VIDEO_PATH)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    w, h = int(cap.get(3)), int(cap.get(4))
+    out = cv2.VideoWriter(OUTPUT_PATH, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
+
+    print(f"Processing video: {w}x{h} at {fps} FPS")
+
+    for _ in tqdm(range(int(cap.get(cv2.CAP_PROP_FRAME_COUNT))), desc="Frames"):
+        ret, frame = cap.read()
+        if not ret: break
         
-        for box, tid in zip(boxes, track_ids):
-            x1, y1, x2, y2 = box
-            foot_x, foot_y = (x1 + x2) / 2, y2
-            current_h = y2 - y1
+        detection_frame = frame.copy()
+        tactical_view = court_img.copy() # Fresh copy for every frame
 
-            # ROI Filter
-            is_on_court = cv2.pointPolygonTest(court_boundary, (int(foot_x), int(foot_y)), False)
-            if is_on_court < 0: continue 
-
-            # Map the point to get 2D court coordinates for ID matching
-            # We use a temp mapping here for the ID recovery check
-            temp_cx, temp_cy = map_to_court(foot_x, foot_y, H)
-
-            # --- ID RECOVERY LOGIC ---
-            if tid not in player_history:
-                resolved_id = tid # Default
-                best_dist = RECOVERY_DISTANCE_THRESHOLD
+        # Update Tracker
+        player_detections = player_tracker.update(frame)
+        
+        for player in player_detections:
+            # Color logic
+            side = player.get('court_side', 'Unknown')
+            color = (0, 0, 255) if side == "Far" else (255, 0, 0)
+            
+            # A. DRAW ON MAIN POV
+            bbox = player['bbox'].astype(int)
+            draw_bbox(detection_frame, bbox, color=color)
+            draw_label(detection_frame, f"P{player['player_num']}", (bbox[0], bbox[1] - 10), color=color)
+            
+            # B. DRAW ON TACTICAL VIEW (2D Map)
+            # Pull coordinates from player.py
+            raw_cx, raw_cy = player.get('court_pos', (None, None))
+            
+            if raw_cx is not None and raw_cy is not None:
+                cx, cy = int(raw_cx), int(raw_cy)
                 
-                # Check if this "new" tid is actually an "old" tid that stood back up
-                for old_id, data in player_history.items():
-                    if not data['active']:
-                        dist = np.sqrt((temp_cx - data['last_cx'])**2 + (temp_cy - data['last_cy'])**2)
-                        if dist < best_dist:
-                            best_dist = dist
-                            resolved_id = data['mapped_id']
-                
-                player_history[tid] = {
-                    'mapped_id': resolved_id,
-                    'last_y': foot_y,
-                    'h': current_h,
-                    'lock': 0,
-                    'last_cx': temp_cx,
-                    'last_cy': temp_cy,
-                    'active': True
-                }
-            else:
-                player_history[tid]['active'] = True
-                resolved_id = player_history[tid]['mapped_id']
+                # Check bounds before drawing to prevent crashes or "edge stuck" nodes
+                if 0 <= cx < court_w and 0 <= cy < court_h:
+                    # Plot the player circle
+                    cv2.circle(tactical_view, (cx, cy), 20, color, -1)
+                    # White border
+                    cv2.circle(tactical_view, (cx, cy), 20, (255, 255, 255), 2)
+                    # Number label inside circle
+                    cv2.putText(tactical_view, str(player['player_num']), (cx - 15, cy + 12),
+                                cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
 
-            hist = player_history[tid]
-            
-            # --- JUMP FILTER ---
-            is_jumping = (foot_y < hist['last_y'] - 12) or (current_h > hist['h'] * JUMP_HEIGHT_THRESHOLD)
-            
-            if is_jumping:
-                hist['lock'] = STABILIZE_FRAMES
-                draw_y = hist['last_y']
-            elif hist['lock'] > 0:
-                hist['lock'] -= 1
-                draw_y = hist['last_y']
-            else:
-                draw_y = foot_y
-                hist['last_y'] = foot_y
-            
-            hist['h'] = current_h
-            
-            # Mapping to Court
-            cx, cy = map_to_court(foot_x, draw_y, H)
-            hist['last_cx'], hist['last_cy'] = cx, cy # Save for next frame recovery
+        # Ball Detection
+        ball_pos = ball_tracker.detect_ball(frame)
+        if ball_pos:
+            draw_point(detection_frame, ball_pos, color=(0, 255, 255))
 
-            if 0 <= cx < w_out and 0 <= cy < h_out:
-                # Tactical View Drawing
-                dot_color = (255, 0, 0) if hist['lock'] > 0 else (0, 0, 255)
-                cv2.circle(current_court_view, (cx, cy), 12, dot_color, -1)
-                cv2.putText(current_court_view, f"P{resolved_id}", (cx-10, cy-15), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 2)
+        # --- 6. MERGE & OUTPUT ---
+        # Add visual court boundary on main video for diagnostic
+        draw_court_boundary(detection_frame, court_boundary)
 
-                # Detection View Drawing
-                cv2.rectangle(detection_frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)
-                cv2.putText(detection_frame, f"ID:{resolved_id}", (int(x1), int(y1)-10), 
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+        # Apply your overlay function
+        final_frame = overlay_tactical_view(detection_frame, tactical_view, scale=0.25)
+        
+        out.write(final_frame)
 
-    out_tactical.write(current_court_view)
-    out_detection.write(detection_frame)
-    
-    cv2.imshow('Detection Preview', cv2.resize(detection_frame, (640, 360)))
-    cv2.imshow('Tactical View', current_court_view)
-    
-    if cv2.waitKey(1) & 0xFF == ord('q'): break
+    cap.release()
+    out.release()
+    print(f"Analysis complete. File saved to: {OUTPUT_PATH}")
 
-cap.release()
-out_tactical.release()
-out_detection.release()
-cv2.destroyAllWindows()
+if __name__ == "__main__":
+    main()
