@@ -1,5 +1,7 @@
 import cv2
-import numpy as np
+from tqdm import tqdm
+from utils.draw_utils import draw_bbox, draw_label
+from utils.diagnostics import draw_court_boundary
 
 # Read video file
 def read_video(video_path):
@@ -51,3 +53,62 @@ def overlay_tactical_view(frame, tactical_map, scale=0.25, padding=20):
     combined_frame[y_offset:y_offset+new_h, x_offset:x_offset+new_w] = mini_map
 
     return combined_frame
+
+def process_video(video_path, output_path, player_tracker, ball_tracker, court_mapper, court_img, court_boundary, H):
+    """
+    Handles the frame-by-frame loop: reading, updating trackers, drawing, and saving.
+    """
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    w, h = int(cap.get(3)), int(cap.get(4))
+    
+    # Initialize the video writer
+    out = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+
+    for _ in tqdm(range(total_frames), desc="Processing Frames"):
+        ret, frame = cap.read()
+        if not ret:
+            break
+        
+        detection_frame = frame.copy()
+        tactical_view = court_img.copy() 
+
+        # Update Trackers - player and ball
+        player_detections = player_tracker.update(frame)
+        ball_bbox = ball_tracker.update(frame, homography_matrix=H)
+
+        # Draw Players
+        for player in player_detections:
+            side = player.get('court_side', 'Unknown')
+            color = (0, 0, 255) if side == "Far" else (255, 0, 0)
+            
+            # Main Video Drawing
+            bbox = player['bbox'].astype(int)
+            draw_bbox(detection_frame, bbox, color=color)
+            draw_label(detection_frame, f"P{player['player_num']}", (bbox[0], bbox[1] - 10), color=color)
+            
+            # Tactical Map Drawing
+            raw_pos = player.get('court_pos')
+            if raw_pos:
+                cx, cy = int(raw_pos[0]), int(raw_pos[1])
+                cv2.circle(tactical_view, (cx, cy), 20, color, -1)
+                cv2.putText(tactical_view, str(player['player_num']), (cx - 15, cy + 12),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
+
+        # Draw Ball & Trajectories Lines
+        if ball_bbox is not None:
+            draw_bbox(detection_frame, ball_bbox.astype(int), color=(0, 255, 255), thickness=2)
+        
+        # Draw trajectory lines
+        ball_tracker.draw_trajectories(detection_frame, tactical_view)
+
+        # Compile together
+        draw_court_boundary(detection_frame, court_boundary)
+        final_frame = overlay_tactical_view(detection_frame, tactical_view, scale=0.25)
+        
+        out.write(final_frame)
+
+    # release the video file to prevent memory usage
+    cap.release()
+    out.release()
