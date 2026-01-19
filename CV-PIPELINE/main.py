@@ -14,7 +14,7 @@ def main():
     COURT_IMG_PATH = os.path.join(SCRIPT_DIR, 'data/court.jpg')
     H_MATRIX_PATH = os.path.join(SCRIPT_DIR, 'court/homography_matrix.npy')
     POINTS_CSV_PATH = os.path.join(SCRIPT_DIR, 'court/court_points.csv')
-    OUTPUT_PATH = os.path.join(SCRIPT_DIR, 'output/final_combined.mp4')
+    OUTPUT_PATH = os.path.join(SCRIPT_DIR, 'output/player_traj.mp4')
     
     PLAYER_MODEL_PATH = os.path.join(SCRIPT_DIR, 'models/yolo11n.pt')
     BALL_MODEL_PATH = os.path.join(SCRIPT_DIR, 'models/best.pt')

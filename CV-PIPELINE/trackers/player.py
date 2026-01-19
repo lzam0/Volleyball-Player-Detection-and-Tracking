@@ -20,6 +20,7 @@ class PlayerTracker:
         self.next_player_num = 1
 
     def _map_to_court(self, x, y):
+        """Transforms pixel coordinates to 2D tactical map coordinates."""
         if self.H is None:
             return None, None
         
@@ -33,21 +34,26 @@ class PlayerTracker:
 
     def update(self, frame):
         detections = []
+
+        # Run YOLO11 tracking with ByteTrack persistence
         results = self.model.track(
             frame, persist=True, classes=[0], conf=self.conf, 
             imgsz=self.imgsz, tracker="bytetrack.yaml", verbose=False
         )
 
+        # Exit early if no players are detected or tracked
         if not results or results[0].boxes.id is None:
             return detections
 
         boxes = results[0].boxes.xyxy.cpu().numpy()
         track_ids = results[0].boxes.id.int().cpu().numpy()
 
+        # Mark all known players as inactive before processing the current frame
         for pid in self.player_history:
             self.player_history[pid]["active"] = False
 
         for bbox, tid in zip(boxes, track_ids):
+            # Calculate the foot positions (based of bounding box) for spatial logic
             foot_x, foot_y, h = get_foot_anchor(bbox, foot_offset=0.02)
             pt = (float(foot_x), float(foot_y))
 
@@ -63,6 +69,27 @@ class PlayerTracker:
             else:
                 court_side = "Line"
 
+            # Handle ID Persistence - to prevent the same person being identified with a new ID
+            if tid not in self.player_num_map:
+                found_match = False
+                
+                # Check recently inactive tracks to see if this is a reappearing player
+                for old_tid, data in self.player_history.items():
+                    if not data["active"]:
+                        # Calculate Euclidean distance between new detection and old location
+                        dist = np.sqrt((foot_x - data["last_x"])**2 + (foot_y - data["last_y"])**2)
+                        
+                        # If distance is small, it's likely the same person who was occluded
+                        if dist < self.max_speed_px:
+                            self.player_num_map[tid] = self.player_num_map[old_tid]
+                            found_match = True
+                            break
+                
+                # If no nearby match found, assign a brand new player number
+                if not found_match:
+                    self.player_num_map[tid] = self.next_player_num
+                    self.next_player_num += 1
+            
             # History / Smoothing
             if tid not in self.player_history:
                 self.player_history[tid] = {"last_x": foot_x, "last_y": foot_y, "height": h, "active": True}
