@@ -1,11 +1,12 @@
 import cv2
 import numpy as np
 from ultralytics import YOLO
+import time
 from utils.bbox_utils import get_foot_anchor
 
 class PlayerTracker:
     def __init__(self, model_path, court_boundary, far_zone, close_zone, homography_matrix=None,
-                 conf=0.25, imgsz=1280, max_speed_px=50):
+                 conf=0.25, imgsz=1280, max_speed_px=100):
         self.model = YOLO(model_path)
         self.court_boundary = court_boundary.astype(np.int32)
         self.far_zone = far_zone.astype(np.int32)
@@ -18,6 +19,7 @@ class PlayerTracker:
         self.player_history = {}
         self.player_num_map = {}
         self.next_player_num = 1
+        self.inference_times = []
 
     def _map_to_court(self, x, y):
         """Transforms pixel coordinates to 2D tactical map coordinates."""
@@ -35,15 +37,22 @@ class PlayerTracker:
     def update(self, frame):
         detections = []
 
+        start = time.time()
+
         # Run YOLO11 tracking with ByteTrack persistence
         results = self.model.track(
             frame, persist=True, classes=[0], conf=self.conf, 
             imgsz=self.imgsz, tracker="bytetrack.yaml", verbose=False
         )
 
+        end = time.time()
+        self.inference_times.append(end - start)
+
         # Exit early if no players are detected or tracked
         if not results or results[0].boxes.id is None:
             return detections
+
+        used_this_frame = set()
 
         boxes = results[0].boxes.xyxy.cpu().numpy()
         track_ids = results[0].boxes.id.int().cpu().numpy()
@@ -69,18 +78,30 @@ class PlayerTracker:
             else:
                 court_side = "Line"
 
+            # Prevent ID Swapping when players overlap/ blocked
+            if tid in self.player_history:
+                prev_side = self.player_history[tid].get("last_side")
+                # If a player 'teleports' from Far to Close instantly, it's likely a swap
+                if prev_side and prev_side != "Line" and court_side != "Line":
+                    if prev_side != court_side:
+                        # Log the swap for debugging
+                        print(f"Warning: Potential swap detected for ID {tid}")
+                        pass
+
             # Handle ID Persistence - to prevent the same person being identified with a new ID
             if tid not in self.player_num_map:
                 found_match = False
                 
                 # Check recently inactive tracks to see if this is a reappearing player
                 for old_tid, data in self.player_history.items():
-                    if not data["active"]:
+                    potential_num = self.player_num_map.get(old_tid)
+
+                    if not data["active"] and potential_num not in used_this_frame:
                         # Calculate Euclidean distance between new detection and old location
                         dist = np.sqrt((foot_x - data["last_x"])**2 + (foot_y - data["last_y"])**2)
                         
                         # If distance is small, it's likely the same person who was occluded
-                        if dist < self.max_speed_px:
+                        if dist < self.max_speed_px and data.get("last_side") == court_side:
                             self.player_num_map[tid] = self.player_num_map[old_tid]
                             found_match = True
                             break
@@ -90,15 +111,19 @@ class PlayerTracker:
                     self.player_num_map[tid] = self.next_player_num
                     self.next_player_num += 1
             
+            # Finalise the ID for the person and mark it as taken for the curr frame
+            final_player_num = self.player_num_map[tid]
+            used_this_frame.add(final_player_num)
+                                
             # History / Smoothing
             if tid not in self.player_history:
-                self.player_history[tid] = {"last_x": foot_x, "last_y": foot_y, "height": h, "active": True}
+                self.player_history[tid] = {"last_x": foot_x, "last_y": foot_y, "height": h, "active": True, "last_side": court_side}
             else:
                 hist = self.player_history[tid]
                 # Simple smoothing
                 foot_x = 0.8 * foot_x + 0.2 * hist["last_x"]
                 foot_y = 0.8 * foot_y + 0.2 * hist["last_y"]
-                hist.update({"last_x": foot_x, "last_y": foot_y, "active": True})
+                hist.update({"last_x": foot_x, "last_y": foot_y, "active": True, "last_side": court_side})
 
             if tid not in self.player_num_map:
                 self.player_num_map[tid] = self.next_player_num

@@ -1,6 +1,8 @@
 import os
 import cv2
 import numpy as np
+import time
+
 from court.court_mapper import CourtMapper
 from trackers.player import PlayerTracker
 from trackers.ball import BallTracker
@@ -56,6 +58,7 @@ def main():
     # The BallTracker now handles its own trajectory history internally
     ball_tracker = BallTracker(model_path=BALL_MODEL_PATH, max_history=25)
 
+    start_time = time.time()
     process_video(
         video_path=VIDEO_PATH,
         output_path=OUTPUT_PATH,
@@ -66,8 +69,21 @@ def main():
         court_boundary=court_boundary,
         H=H
     )
+    end_time = time.time()
 
     print(f"Analysis complete. Output saved to: {OUTPUT_PATH}")
+    print(f"Total processing time: {end_time - start_time:.2f} seconds")
+
+    # Inference Time Ball
+    if len(ball_tracker.inference_times) > 0:
+        avg_ball_inf = np.mean(ball_tracker.inference_times)
+        print(f"Average ball inference time: {avg_ball_inf*1000:.2f} ms")
+
+    # Inference Time Player
+    if len(ball_tracker.inference_times) > 0:
+        avg_player_inf = np.mean(ball_tracker.inference_times)
+        print(f"Average player inference time: {avg_player_inf*1000:.2f} ms")
+
 
 if __name__ == "__main__":
     main()

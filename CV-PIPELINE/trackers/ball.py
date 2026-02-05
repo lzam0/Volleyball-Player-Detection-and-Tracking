@@ -1,5 +1,6 @@
 import cv2
 import numpy as np
+import time
 from ultralytics import YOLO
 
 class BallTracker:
@@ -12,6 +13,7 @@ class BallTracker:
         self.max_history = max_history
         self.video_trajectory = []
         self.tactical_trajectory = []
+        self.inference_times = []
 
 
     def update(self, frame, homography_matrix=None):
@@ -50,9 +52,17 @@ class BallTracker:
         return bbox
     
     def detect_ball(self, frame):
+
+        start = time.time()
+
         # Set classes=[0] to target your custom volleyball detection
         results = self.model.predict(frame, conf=0.25, classes=[0], imgsz=640, verbose=False)
         
+        end = time.time()
+
+        self.inference_times.append(end - start)
+
+
         for result in results:
             if len(result.boxes) > 0:
                 # Return the coordinates for the main.py bounding box
