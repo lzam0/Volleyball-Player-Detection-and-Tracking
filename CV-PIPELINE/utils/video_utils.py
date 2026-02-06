@@ -96,6 +96,9 @@ def process_video(video_path, output_path, player_tracker, ball_tracker, court_m
                 cv2.putText(tactical_view, str(player['player_num']), (cx - 15, cy + 12),
                             cv2.FONT_HERSHEY_SIMPLEX, 1.2, (255, 255, 255), 3)
 
+        # Draw Player Trajectory Lines
+        player_tracker.draw_foot_trails(detection_frame)
+        
         # Draw Ball & Trajectories Lines
         if ball_bbox is not None:
             draw_bbox(detection_frame, ball_bbox.astype(int), color=(0, 255, 255), thickness=2)

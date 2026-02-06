@@ -21,6 +21,10 @@ class PlayerTracker:
         self.next_player_num = 1
         self.inference_times = []
 
+        # Tracers
+        self.foot_trajectories = {}
+        self.max_trail = 20
+
     def _map_to_court(self, x, y):
         """Transforms pixel coordinates to 2D tactical map coordinates."""
         if self.H is None:
@@ -129,6 +133,15 @@ class PlayerTracker:
                 self.player_num_map[tid] = self.next_player_num
                 self.next_player_num += 1
             
+            if final_player_num not in self.foot_trajectories:
+                self.foot_trajectories[final_player_num] = []
+
+            self.foot_trajectories[final_player_num].append((int(foot_x), int(foot_y)))
+
+            # Keep trail length bounded
+            if len(self.foot_trajectories[final_player_num]) > self.max_trail:
+                self.foot_trajectories[final_player_num].pop(0)
+
             cx, cy = self._map_to_court(foot_x, foot_y)
 
             detections.append({
@@ -141,3 +154,14 @@ class PlayerTracker:
             })
 
         return detections
+    
+    def draw_foot_trails(self, frame):
+        for player_num, pts in self.foot_trajectories.items():
+            for i in range(1, len(pts)):
+                cv2.line(
+                    frame,
+                    pts[i - 1],
+                    pts[i],
+                    (0, 255, 0),  # green trail
+                    2
+                )

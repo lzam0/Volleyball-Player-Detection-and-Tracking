@@ -12,7 +12,7 @@ def main():
     # --- 1. CONFIGURATION & PATHS ---
     SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
     
-    VIDEO_PATH = os.path.join(SCRIPT_DIR, 'data/video3.mp4')
+    VIDEO_PATH = os.path.join(SCRIPT_DIR, 'data/V.mp4')
     COURT_IMG_PATH = os.path.join(SCRIPT_DIR, 'data/court.jpg')
     H_MATRIX_PATH = os.path.join(SCRIPT_DIR, 'court/homography_matrix.npy')
     POINTS_CSV_PATH = os.path.join(SCRIPT_DIR, 'court/court_points.csv')
@@ -67,7 +67,8 @@ def main():
         court_mapper=court_mapper,
         court_img=court_img,
         court_boundary=court_boundary,
-        H=H
+        H=H,
+
     )
     end_time = time.time()
 
