@@ -9,7 +9,7 @@ from trackers.ball import BallTracker
 from utils.video_utils import process_video
 
 def main():
-    # --- 1. CONFIGURATION & PATHS ---
+    # CONFIGURATION & PATHS ---
     SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
     
     VIDEO_PATH = os.path.join(SCRIPT_DIR, 'data/V.mp4')
@@ -24,7 +24,7 @@ def main():
     if not os.path.exists(os.path.dirname(OUTPUT_PATH)):
         os.makedirs(os.path.dirname(OUTPUT_PATH))
 
-    # --- 2. CALIBRATION & HOMOGRAPHY ---
+    # CALIBRATION & HOMOGRAPHAY
     court_img = cv2.imread(COURT_IMG_PATH)
     court_mapper = CourtMapper(VIDEO_PATH)
 
@@ -39,7 +39,7 @@ def main():
         court_mapper.save_points_to_csv(POINTS_CSV_PATH)
         video_points = court_mapper.points
 
-    # --- 3. TRACKER INITIALIZATION ---
+    # TRACKER INITIALIZATION
     all_pts = np.array(video_points, dtype=np.int32)
     court_boundary = cv2.convexHull(all_pts).reshape((-1, 1, 2))
     
@@ -50,20 +50,15 @@ def main():
     player_tracker = PlayerTracker(
         model_path=PLAYER_MODEL_PATH, 
         court_boundary=court_boundary,
-        far_zone=far_pts.reshape((-1, 1, 2)),
         close_zone=close_pts.reshape((-1, 1, 2)),
         homography_matrix=H
     )
-    
-    # The BallTracker now handles its own trajectory history internally
-    ball_tracker = BallTracker(model_path=BALL_MODEL_PATH, max_history=25)
 
     start_time = time.time()
     process_video(
         video_path=VIDEO_PATH,
         output_path=OUTPUT_PATH,
         player_tracker=player_tracker,
-        ball_tracker=ball_tracker,
         court_mapper=court_mapper,
         court_img=court_img,
         court_boundary=court_boundary,
@@ -75,14 +70,9 @@ def main():
     print(f"Analysis complete. Output saved to: {OUTPUT_PATH}")
     print(f"Total processing time: {end_time - start_time:.2f} seconds")
 
-    # Inference Time Ball
-    if len(ball_tracker.inference_times) > 0:
-        avg_ball_inf = np.mean(ball_tracker.inference_times)
-        print(f"Average ball inference time: {avg_ball_inf*1000:.2f} ms")
-
     # Inference Time Player
-    if len(ball_tracker.inference_times) > 0:
-        avg_player_inf = np.mean(ball_tracker.inference_times)
+    if len(player_tracker.inference_times) > 0:
+        avg_player_inf = np.mean(player_tracker.inference_times)
         print(f"Average player inference time: {avg_player_inf*1000:.2f} ms")
 
 
