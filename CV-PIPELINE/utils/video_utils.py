@@ -4,7 +4,7 @@ from utils.draw_utils import draw_bbox, draw_label
 from utils.diagnostics import draw_court_boundary
 import csv
 
-# ----------------- Helper Functions ----------------- #
+# Helper Functions
 def initialize_csv(csv_path):
     """Create CSV file and write header."""
     f = open(csv_path, 'w', newline='')
@@ -51,7 +51,7 @@ def draw_players_on_frame(frame, tactical_view, player_detections, court_img):
                 3
             )
     return tactical_view_copy
-# ----------------- Main Video Processing ----------------- #
+# Main Video Processing
 
 def process_video(video_path, output_path, player_tracker, court_mapper, court_img, court_boundary, H):
     """
@@ -108,7 +108,7 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     print(f"CSV exported: {csv_path}")
 
 
-# ----------------- Video Read / Save ----------------- #
+#  Video Read / Save
 
 # Read video file
 def read_video(video_path):
