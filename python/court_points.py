@@ -102,7 +102,6 @@ class CourtMapper:
 if __name__ == "__main__":
     video_path = "python/training_videos/video3.mp4"
 
-
     mapper = CourtMapper(video_path)
     mapper.load_random_frame()
     mapper.collect_points()
