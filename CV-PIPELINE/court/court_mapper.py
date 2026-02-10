@@ -154,7 +154,7 @@ class CourtMapper:
 # --- Example usage ---
 if __name__ == "__main__":
     # Video file path relative to this script
-    video_file = 'CV-PIPELINE/data/V.mp4'
+    video_file = 'CV-PIPELINE/data/video3.mp4'
 
     mapper = CourtMapper(video_file, court_type="volleyball")
     mapper.load_random_frame()

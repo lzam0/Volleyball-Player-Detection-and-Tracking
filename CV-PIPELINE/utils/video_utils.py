@@ -2,6 +2,113 @@ import cv2
 from tqdm import tqdm
 from utils.draw_utils import draw_bbox, draw_label
 from utils.diagnostics import draw_court_boundary
+import csv
+
+# ----------------- Helper Functions ----------------- #
+def initialize_csv(csv_path):
+    """Create CSV file and write header."""
+    f = open(csv_path, 'w', newline='')
+    writer = csv.writer(f)
+    writer.writerow(["frame", "player_num", "tid", "x1", "y1", "x2", "y2", "foot_x", "foot_y"])
+    return f, writer
+
+def write_detections_to_csv(writer, frame_num, player_detections):
+    """Write player detections for one frame to CSV."""
+    for player in player_detections:
+        x1, y1, x2, y2 = player['bbox']
+        foot_x, foot_y = player['foot']
+        writer.writerow([
+            frame_num,
+            player['player_num'],
+            player['track_id'],
+            x1, y1, x2, y2,
+            foot_x, foot_y
+        ])
+
+def draw_players_on_frame(frame, tactical_view, player_detections, court_img):
+    """Draw bounding boxes and tactical overlay for a frame."""
+    tactical_view_copy = court_img.copy()
+    for player in player_detections:
+        color = (255, 0, 0)  # Blue for all close-zone players
+        
+        # Draw on main video frame
+        bbox = player['bbox'].astype(int)
+        draw_bbox(frame, bbox, color=color)
+        draw_label(frame, f"P{player['player_num']}", (bbox[0], bbox[1] - 10), color=color)
+        
+        # Draw on tactical map
+        court_pos = player.get('court_pos')
+        if court_pos:
+            cx, cy = int(court_pos[0]), int(court_pos[1])
+            cv2.circle(tactical_view_copy, (cx, cy), 20, color, -1)
+            cv2.putText(
+                tactical_view_copy, 
+                str(player['player_num']), 
+                (cx - 15, cy + 12),
+                cv2.FONT_HERSHEY_SIMPLEX, 
+                1.2, 
+                (255, 255, 255), 
+                3
+            )
+    return tactical_view_copy
+# ----------------- Main Video Processing ----------------- #
+
+def process_video(video_path, output_path, player_tracker, court_mapper, court_img, court_boundary, H):
+    """
+    Main video processing loop: detect, track, visualize players, 
+    and export bbox + foot positions to CSV.
+    """
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    w, h = int(cap.get(3)), int(cap.get(4))
+    
+    # Initialize video writer
+    out = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
+    
+    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+    frame_num = 0
+
+    # Initialize CSV
+    csv_path = output_path.replace(".mp4", "_player_data.csv")
+    csv_file, csv_writer = initialize_csv(csv_path)
+    
+    for _ in tqdm(range(total_frames), desc="Processing Frames"):
+        ret, frame = cap.read()
+        if not ret:
+            break
+        
+        frame_num += 1
+        detection_frame = frame.copy()
+        
+        # Update trackers
+        player_detections = player_tracker.update(frame)
+
+        # Write CSV data
+        write_detections_to_csv(csv_writer, frame_num, player_detections)
+        
+        # Draw tactical overlay
+        tactical_view = draw_players_on_frame(detection_frame, court_img.copy(), player_detections, court_img)
+        
+        # Draw player trajectory trails
+        player_tracker.draw_foot_trails(detection_frame)
+
+        # Draw court boundary
+        draw_court_boundary(detection_frame, court_boundary)
+
+        # Overlay tactical map
+        final_frame = overlay_tactical_view(detection_frame, tactical_view, scale=0.25)
+        out.write(final_frame)
+
+    # Cleanup
+    cap.release()
+    out.release()
+    csv_file.close()
+    
+    print(f"Processing complete. Video saved: {output_path}")
+    print(f"CSV exported: {csv_path}")
+
+
+# ----------------- Video Read / Save ----------------- #
 
 # Read video file
 def read_video(video_path):
@@ -66,78 +173,3 @@ def overlay_tactical_view(frame, tactical_map, scale=0.25, padding=20):
     combined_frame[y_offset:y_offset+new_h, x_offset:x_offset+new_w] = mini_map
 
     return combined_frame
-
-def process_video(video_path, output_path, player_tracker, court_mapper, court_img, court_boundary, H):
-    """
-    Main video processing loop: detect, track, and visualize players.
-    
-    Args:
-        video_path: Input video file path
-        output_path: Output video file path
-        player_tracker: PlayerTracker instance
-        ball_tracker: BallTracker instance (removed as it won't impact the final data)
-        court_mapper: CourtMapper instance (unused but kept for compatibility)
-        court_img: Court tactical view image
-        court_boundary: Court polygon for visualization
-        H: Homography matrix
-    """
-    cap = cv2.VideoCapture(video_path)
-    fps = cap.get(cv2.CAP_PROP_FPS)
-    w, h = int(cap.get(3)), int(cap.get(4))
-    
-    # Initialize video writer
-    out = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
-    total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-
-    for _ in tqdm(range(total_frames), desc="Processing Frames"):
-        ret, frame = cap.read()
-        if not ret:
-            break
-        
-        detection_frame = frame.copy()
-        tactical_view = court_img.copy() 
-
-        # Update trackers
-        player_detections = player_tracker.update(frame)
-
-        # Draw players (all in close zone, use consistent blue color)
-        for player in player_detections:
-            color = (255, 0, 0)  # Blue for all close-zone players
-            
-            # Draw on main video frame
-            bbox = player['bbox'].astype(int)
-            draw_bbox(detection_frame, bbox, color=color)
-            draw_label(
-                detection_frame, 
-                f"P{player['player_num']}", 
-                (bbox[0], bbox[1] - 10), 
-                color=color
-            )
-            
-            # Draw on tactical map
-            court_pos = player.get('court_pos')
-            if court_pos:
-                cx, cy = int(court_pos[0]), int(court_pos[1])
-                cv2.circle(tactical_view, (cx, cy), 20, color, -1)
-                cv2.putText(
-                    tactical_view, 
-                    str(player['player_num']), 
-                    (cx - 15, cy + 12),
-                    cv2.FONT_HERSHEY_SIMPLEX, 
-                    1.2, 
-                    (255, 255, 255), 
-                    3
-                )
-
-        # Draw player trajectory trails
-        player_tracker.draw_foot_trails(detection_frame)
-
-        # Add court boundary visualization and tactical overlay
-        draw_court_boundary(detection_frame, court_boundary)
-        final_frame = overlay_tactical_view(detection_frame, tactical_view, scale=0.25)
-        
-        out.write(final_frame)
-
-    # Cleanup
-    cap.release()
-    out.release()

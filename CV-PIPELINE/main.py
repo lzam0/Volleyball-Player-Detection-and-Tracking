@@ -9,22 +9,21 @@ from trackers.ball import BallTracker
 from utils.video_utils import process_video
 
 def main():
-    # CONFIGURATION & PATHS ---
+    # Configuration and Path
     SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
     
-    VIDEO_PATH = os.path.join(SCRIPT_DIR, 'data/V.mp4')
-    COURT_IMG_PATH = os.path.join(SCRIPT_DIR, 'data/court.jpg')
+    VIDEO_PATH = os.path.join(SCRIPT_DIR, 'data/video3.mp4')
+    COURT_IMG_PATH = os.path.join(SCRIPT_DIR, 'data/court.png')
     H_MATRIX_PATH = os.path.join(SCRIPT_DIR, 'court/homography_matrix.npy')
     POINTS_CSV_PATH = os.path.join(SCRIPT_DIR, 'court/court_points.csv')
     OUTPUT_PATH = os.path.join(SCRIPT_DIR, 'output/player_traj.mp4')
     
     PLAYER_MODEL_PATH = os.path.join(SCRIPT_DIR, 'models/yolo11n.pt')
-    BALL_MODEL_PATH = os.path.join(SCRIPT_DIR, 'models/best.pt')
 
     if not os.path.exists(os.path.dirname(OUTPUT_PATH)):
         os.makedirs(os.path.dirname(OUTPUT_PATH))
 
-    # CALIBRATION & HOMOGRAPHAY
+    # Calibration and Homography
     court_img = cv2.imread(COURT_IMG_PATH)
     court_mapper = CourtMapper(VIDEO_PATH)
 
@@ -39,7 +38,7 @@ def main():
         court_mapper.save_points_to_csv(POINTS_CSV_PATH)
         video_points = court_mapper.points
 
-    # TRACKER INITIALIZATION
+    # Tracker Initilisation
     all_pts = np.array(video_points, dtype=np.int32)
     court_boundary = cv2.convexHull(all_pts).reshape((-1, 1, 2))
     
@@ -47,6 +46,7 @@ def main():
     far_pts = np.array([video_points[0], video_points[1], video_points[5], video_points[4]], dtype=np.int32)
     close_pts = np.array([video_points[2], video_points[3], video_points[5], video_points[4]], dtype=np.int32)
 
+    # Run player trakcer
     player_tracker = PlayerTracker(
         model_path=PLAYER_MODEL_PATH, 
         court_boundary=court_boundary,
@@ -54,6 +54,7 @@ def main():
         homography_matrix=H
     )
 
+    # Start to preprocess the video footage
     start_time = time.time()
     process_video(
         video_path=VIDEO_PATH,

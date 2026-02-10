@@ -16,10 +16,13 @@ class PlayerTracker:
         self.max_speed_px = max_speed_px
 
         # Player identity management
-        self.player_history = {}
-        self.player_num_map = {}
+        self.player_num_map = {}      # YOLO track_id -> player_num
+        self.player_history = {}      # player_num -> state dict
         self.next_player_num = 1
         
+        # Time threshold for matching inactive players
+        self.entry_timeout = 0.4 # seconds
+
         # Performance tracking
         self.inference_times = []
 
@@ -45,7 +48,6 @@ class PlayerTracker:
             List of detection dicts with keys: track_id, player_num, bbox, foot, court_pos
         """
         detections = []
-
         start = time.time()
 
         # Run YOLO tracking with ByteTrack
@@ -61,14 +63,15 @@ class PlayerTracker:
         if not results or results[0].boxes.id is None:
             return detections
 
-        used_this_frame = set()
-
         boxes = results[0].boxes.xyxy.cpu().numpy()
         track_ids = results[0].boxes.id.int().cpu().numpy()
 
-        # Mark all known players as inactive
-        for pid in self.player_history:
-            self.player_history[pid]["active"] = False
+        used_this_frame = set()
+        now = time.time()
+
+        # Mark all known players as inactive at frame start
+        for player_num, data in self.player_history.items():
+            data["active"] = False
 
         for bbox, tid in zip(boxes, track_ids):
             # Get foot position for spatial analysis
@@ -83,73 +86,79 @@ class PlayerTracker:
             if cv2.pointPolygonTest(self.close_zone, pt, False) < 0:
                 continue
 
-            # ID Persistence Logic: Match new track_ids to existing player_nums
+            # ID Persistence Logic: Assign player_num only if not frozen
             if tid not in self.player_num_map:
-                found_match = False
-                
-                # Try to match with recently inactive players
-                for old_tid, data in self.player_history.items():
-                    potential_num = self.player_num_map.get(old_tid)
+                matched_player = None
 
-                    if not data["active"] and potential_num not in used_this_frame:
-                        # Calculate distance from last known position
-                        dist = np.sqrt((foot_x - data["last_x"])**2 + (foot_y - data["last_y"])**2)
-                        
-                        # If close enough, assume it's the same player
-                        if dist < self.max_speed_px:
-                            self.player_num_map[tid] = self.player_num_map[old_tid]
-                            found_match = True
-                            break
+                for player_num, data in self.player_history.items():
+                    # Skip active players
+                    if data["active"]:
+                        continue
+
+                    # Skip recently seen players
+                    if now - data["last_seen"] < self.entry_timeout:
+                        continue
+
+                    # Check spatial proximity
+                    dist = np.hypot(foot_x - data["last_x"], foot_y - data["last_y"])
+                    if dist < self.max_speed_px:
+                        matched_player = player_num
+                        break
                 
                 # No match found - assign new player number
-                if not found_match:
+                if matched_player is not None:
+                    self.player_num_map[tid] = matched_player
+                    self.player_history[matched_player]["frozen"] = True # Freezes identity
+                else:
                     self.player_num_map[tid] = self.next_player_num
+                    self.player_history[self.next_player_num] = {
+                        "last_x": foot_x,
+                        "last_y": foot_y,
+                        "last_seen": now,
+                        "active": True,
+                        "frozen": True  # Newly assigned identity is frozen
+                    }
                     self.next_player_num += 1
-            
-            # Get final player ID
-            final_player_num = self.player_num_map[tid]
-            used_this_frame.add(final_player_num)
-                                
-            # Update player history with smoothing
-            if tid not in self.player_history:
-                self.player_history[tid] = {
-                    "last_x": foot_x, 
-                    "last_y": foot_y, 
-                    "height": h, 
-                    "active": True
-                }
-            else:
-                hist = self.player_history[tid]
-                # Exponential smoothing (80% new, 20% old)
-                foot_x = 0.8 * foot_x + 0.2 * hist["last_x"]
-                foot_y = 0.8 * foot_y + 0.2 * hist["last_y"]
-                hist.update({
-                    "last_x": foot_x, 
-                    "last_y": foot_y, 
-                    "active": True
-                })
-            
+
+            # Active tracking: update player history
+            player_num = self.player_num_map[tid]
+            used_this_frame.add(player_num)
+            hist = self.player_history[player_num]
+
+            # Exponential smoothing for trajectory
+            foot_x = 0.8 * foot_x + 0.2 * hist["last_x"]
+            foot_y = 0.8 * foot_y + 0.2 * hist["last_y"]
+
+            hist.update({
+                "last_x": foot_x,
+                "last_y": foot_y,
+                "last_seen": now,
+                "active": True
+            })
+
             # Update trajectory trail
-            if final_player_num not in self.foot_trajectories:
-                self.foot_trajectories[final_player_num] = []
-
-            self.foot_trajectories[final_player_num].append((int(foot_x), int(foot_y)))
-
-            # Keep trail length bounded
-            if len(self.foot_trajectories[final_player_num]) > self.max_trail:
-                self.foot_trajectories[final_player_num].pop(0)
+            if player_num not in self.foot_trajectories:
+                self.foot_trajectories[player_num] = []
+            self.foot_trajectories[player_num].append((int(foot_x), int(foot_y)))
+            if len(self.foot_trajectories[player_num]) > self.max_trail:
+                self.foot_trajectories[player_num].pop(0)
 
             # Map to court coordinates
             cx, cy = self._map_to_court(foot_x, foot_y)
 
-            # Add to detections
+            # Append detection
             detections.append({
                 "track_id": tid,
-                "player_num": final_player_num,
+                "player_num": player_num,
                 "bbox": bbox,
                 "foot": (int(foot_x), int(foot_y)),
                 "court_pos": (cx, cy)
             })
+
+        # Unfreeze players who left close zone
+        for player_num, data in self.player_history.items():
+            if not data["active"] and data["frozen"]:
+                data["frozen"] = False
 
         return detections
     

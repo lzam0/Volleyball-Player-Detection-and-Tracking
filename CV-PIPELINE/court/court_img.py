@@ -60,7 +60,7 @@ class ImageClickMapper:
 
 
 if __name__ == "__main__":
-    image_file = "CV-PIPELINE/data/court.jpg"
+    image_file = "CV-PIPELINE/data/c.jpg"
     mapper = ImageClickMapper(image_file)
     mapper.load_image()
     mapper.collect_points()
