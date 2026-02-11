@@ -104,7 +104,7 @@ const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setSuccess(`${type === 'sign-in' ? 'Login' : 'Signup'} successful!`)
 
     // Redirect after successful auth
-    setTimeout(() => router.push("/dashboard"), 1000)
+    setTimeout(() => router.push("/"), 1000)
 
     } catch (err: unknown) {
       if (err instanceof Error) {

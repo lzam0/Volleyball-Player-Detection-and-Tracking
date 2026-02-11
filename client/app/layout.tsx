@@ -15,13 +15,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
-    <html lang="en" className="h-full">
+    <html lang="en">
       <body
-        className={`${poppins.variable} font-poppins antialiased h-full`}
+        className={`${poppins.variable} font-poppins antialiased`}
       >
         {children}
       </body>
