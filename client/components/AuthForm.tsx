@@ -16,10 +16,10 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { useAuth } from '@/context/AuthContext'
 
-// ---------------------------------------------------
+
 // Validation Schemas
-// ---------------------------------------------------
 const signInSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
@@ -37,9 +37,7 @@ const signUpSchema = z.object({
 
 type FormType = 'sign-in' | 'sign-up'
 
-// ---------------------------------------------------
 // AuthForm Component
-// ---------------------------------------------------
 const AuthForm = ({ type }: { type: FormType }) => {
   // State for error, success, and loading
   const [error, setError] = useState("")
@@ -51,6 +49,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
   useEffect(() => setMounted(true), [])
 
   const router = useRouter()
+  const { login } = useAuth() // Get login function from context
 
   // Use schema depending on form type
   const formSchema = type === 'sign-in' ? signInSchema : signUpSchema
@@ -67,54 +66,53 @@ const AuthForm = ({ type }: { type: FormType }) => {
   })
 
 
-  // ---------------------------------------------------
-// Handle form submission with type guard
-// ---------------------------------------------------
-const onSubmit = async (values: z.infer<typeof formSchema>) => {
-  setError("")
-  setSuccess("")
-  setIsLoading(true)
+  // Handle form submission with type guard
+  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+    setError("")
+    setSuccess("")
+    setIsLoading(true)
 
-  try {
-    const endpoint = type === 'sign-in'
-      ? "http://localhost:5000/api/login"
-      : "http://localhost:5000/api/signup"
+    try {
+      const endpoint = type === 'sign-in'
+        ? "http://localhost:5000/api/login"
+        : "http://localhost:5000/api/signup"
 
-    // Use type guard to narrow values
-    let body: Record<string, string> = { email: values.email, password: values.password }
+      // Use type guard to narrow values
+      let body: Record<string, string> = { email: values.email, password: values.password }
 
-    if (type === 'sign-up') {
-      const signUpValues = values as z.infer<typeof signUpSchema> // TypeScript now knows fullName exists
-      body = { ...body, fullName: signUpValues.fullName }
-    }
+      if (type === 'sign-up') {
+        const signUpValues = values as z.infer<typeof signUpSchema>
+        body = { ...body, fullName: signUpValues.fullName }
+      }
 
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      credentials: "include",
-    })
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        credentials: "include",
+      })
 
-    const data = await response.json()
+      const data = await response.json()
 
-    if (!response.ok) {
-      throw new Error(data.message || `${type === 'sign-in' ? 'Login' : 'Signup'} failed`)
-    }
+      if (!response.ok) {
+        throw new Error(data.message || `${type === 'sign-in' ? 'Login' : 'Signup'} failed`)
+      }
 
-    setSuccess(`${type === 'sign-in' ? 'Login' : 'Signup'} successful!`)
+      // Store user in context
+      login(data.user)
 
-    // Redirect after successful auth
-    setTimeout(() => router.push("/"), 1000)
+      setSuccess(`${type === 'sign-in' ? 'Login' : 'Signup'} successful!`)
+
+      // Redirect after successful auth
+      setTimeout(() => router.push("/"), 1000)
 
     } catch (err: unknown) {
       if (err instanceof Error) {
         setError(err.message)
       } else {
-        // fallback if it's not an Error object
         setError("An unexpected error occurred")
       }
     } finally {
-      // Loads stops after submission
       setIsLoading(false)
     }
   }
@@ -230,9 +228,7 @@ const onSubmit = async (values: z.infer<typeof formSchema>) => {
         </form>
       </Form>
 
-      {/* ---------------------------------------------------
-          Client-only messages to avoid hydration warnings
-      --------------------------------------------------- */}
+      {/* Client-only messages to avoid hydration warnings */}
       {mounted && error && <p className="error-message">{error}</p>}
       {mounted && success && (
         <p className="body-2 mx-auto w-fit rounded-xl bg-green/10 px-8 py-4 text-center text-green">{success}</p>

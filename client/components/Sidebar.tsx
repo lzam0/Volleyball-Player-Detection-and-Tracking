@@ -2,13 +2,16 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-
-import { navItems } from "@/constants";
 import { usePathname } from 'next/navigation';
 import { cn } from "@/lib/utils";
+import { useAuth } from '@/context/AuthContext'
+
+import { navItems } from "@/constants";
 
 const Sidebar = () => {
     const pathname = usePathname();
+    const { user, logout } = useAuth();
+
   return (
     <aside className="sidebar">
         {/* Logos for larger screens */}
@@ -57,6 +60,20 @@ const Sidebar = () => {
           ))}
         </ul>
       </nav>
+
+      {/* User info & logout at bottom */}
+      <div className="space-y-3">
+        {/* User Info */}
+        <div className="sidebar-user-info">
+          <div className="sidebar-user-avatar bg-brand flex-center text-white font-semibold">
+            {user?.fullName?.charAt(0).toUpperCase() || 'U'}
+          </div>
+          <div className="hidden lg:block">
+            <p className="subtitle-2 text-light-100">{user?.fullName || 'User'}</p>
+            <p className="caption text-light-200">{user?.email}</p>
+          </div>
+        </div>
+      </div>
     </aside>
   )
 }
