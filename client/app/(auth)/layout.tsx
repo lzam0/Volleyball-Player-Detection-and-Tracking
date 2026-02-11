@@ -1,41 +1,43 @@
 import React from "react";
 import Image from "next/image";
 
-const Layout = ({ children }: { children: React.ReactNode}) => {
-    return(
-        <div className="flex min-h-screen">
-            {/* Left side - Branding */}
-            <section className="lg:flex lg:w-1/2 bg-brand p-10 flex-col justify-between">
-                <div className="flex max-h-[800px] max-w-[430px] flex-col justify-center space-y-12">
-                    <Image 
-                        src="/favicon.ico" 
-                        alt="logo" 
-                        width={48} 
-                        height={48} 
-                        className="h-auto" 
-                    />
-                    <div className="space-y-5 text-white">
-                        <h1 className="h1 text-white">
-                            Volleyball Analysis
-                        </h1>
-                        <p className="body-1">
-                            This is a place you can analyse volleyball footage.
-                        </p>
-                    </div>
-                </div>
-            </section>
+const Layout = ({ children }: { children: React.ReactNode }) => {
+  return (
+    <div className="flex min-h-screen">
+      <section className="hidden w-1/2 items-center justify-center bg-brand p-10 lg:flex xl:w-2/5">
+        <div className="flex max-h-[800px] max-w-[430px] flex-col justify-center space-y-12">
+          <Image
+            src="/favicon.ico"
+            alt="logo"
+            width={150}
+            height={82}
+            className="h-auto"
+          />
 
-            {/* Right side - Auth Forms */}
-            <section className="flex flex-1 flex-col items-center justify-center bg-light-400 p-4 py-10 lg:justify-center lg:p-10">
-                <div className="w-full max-w-[580px]">
-                    <div className="mb-16 lg:hidden">
-                        
-                    </div>
-                    {children}
-                </div>
-            </section>
+          <div className="space-y-5 text-white">
+            <h1 className="h1">Analyse your volleyball footage the best way</h1>
+            <p className="body-1">
+              Break down volleyball footage and analyse data.
+            </p>
+          </div>
         </div>
-    )
+      </section>
+
+      <section className="flex flex-1 flex-col items-center bg-white p-4 py-10 lg:justify-center lg:p-10 lg:py-0">
+        <div className="mb-16 lg:hidden">
+          <Image
+            src="/assets/icons/logo-full-brand.svg"
+            alt="logo"
+            width={224}
+            height={82}
+            className="h-auto w-[200px] lg:w-[250px]"
+          />
+        </div>
+
+        {children}
+      </section>
+    </div>
+  );
 };
 
 export default Layout;
