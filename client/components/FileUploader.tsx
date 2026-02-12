@@ -1,12 +1,12 @@
 "use client"
 
 import React, { useCallback, useState } from "react";
-import { useDropzone } from "react-dropzone";
+import { useDropzone, FileRejection } from "react-dropzone";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { X } from "lucide-react";
 import Image from "next/image";
-import { toast } from "sonner"
+import { toast, Toaster } from "sonner";
 
 interface FileUploaderProps {
   className?: string;
@@ -16,62 +16,54 @@ const FileUploader = ({ className }: FileUploaderProps) => {
   const [files, setFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Validate files on drop
+  const MAX_FILE_SIZE = 1024 * 1024 * 1024; // 1GB
+
+  // Handle accepted files
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    const allowedTypes = [
-      "video/mp4",
-      "video/mov",
-      "video/avi",
-      "video/mkv",
-      "video/webm",
-      "video/ogg",
-    ];
+    if (acceptedFiles.length === 0) return;
 
-    const validFiles: File[] = [];
-    const rejectedFiles: string[] = [];
-
-    acceptedFiles.forEach((file) => {
-      if (allowedTypes.includes(file.type)) {
-        validFiles.push(file);
-      } else {
-        rejectedFiles.push(file.name);
-      }
-    });
-
-    if (rejectedFiles.length > 0) {
-      toast.error(
-        `These files were rejected: ${rejectedFiles.join(", ")}`
-      );
-    }
-
-    setFiles((prev) => [...prev, ...validFiles]);
+    setFiles((prev) => [...prev, ...acceptedFiles]);
   }, []);
 
-  const { getRootProps, getInputProps } = useDropzone({
+  // Handle rejected files
+  const onDropRejected = useCallback((rejectedFiles: FileRejection[]) => {
+    rejectedFiles.forEach(({ file, errors }) => {
+      errors.forEach((e) => {
+        if (e.code === "file-too-large") {
+          toast.error(`Rejected ${file.name}: File exceeds 1GB limit`);
+        }
+        if (e.code === "file-invalid-type") {
+          toast.error(`Rejected ${file.name}: Not a supported video format`);
+        }
+      });
+    });
+  }, []);
+
+  const { getInputProps, open } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       "video/*": [".mp4", ".mov", ".avi", ".mkv", ".webm", ".ogg"],
     },
-    maxSize: 1024 * 1024 * 1024, // 1GB
+    maxSize: MAX_FILE_SIZE,
     multiple: true,
+    noClick: true, // disable automatic click
+    noKeyboard: true,
   });
 
-  // Remove a file before upload
-  const handleRemoveFile = (indexToRemove: number) => {
-    setFiles((prev) => prev.filter((_, i) => i !== indexToRemove));
+  const handleRemoveFile = (index: number) => {
+    setFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // Upload files to backend
   const handleUpload = async () => {
     if (!files.length || isUploading) return;
-
     setIsUploading(true);
 
     try {
       const formData = new FormData();
       files.forEach((file) => formData.append("files", file));
 
-      const res = await fetch('http://localhost:5000/upload', {
+      const res = await fetch("http://localhost:5000/upload", {
         method: "POST",
         body: formData,
         credentials: "include",
@@ -83,7 +75,7 @@ const FileUploader = ({ className }: FileUploaderProps) => {
       console.log("Upload success:", data);
 
       toast.success(`Uploaded ${files.length} file(s) successfully`);
-      setFiles([]); // clear selected files
+      setFiles([]); // clear files
     } catch (err) {
       console.error("Upload error:", err);
       toast.error("Upload failed. Please try again.");
@@ -93,36 +85,30 @@ const FileUploader = ({ className }: FileUploaderProps) => {
   };
 
   return (
-    <div {...getRootProps()} className="cursor-pointer">
+    <div className={cn("file-uploader-container", className)}>
+      {/* Notifcations */}
+      <Toaster position="bottom-right" richColors />
+
+      {/* Hidden input for dropzone */}
       <input {...getInputProps()} />
-      <Button type="button" className={cn("uploader-button", className)}>
-        <Image
-          src="/assets/icons/upload.svg"
-          alt="upload"
-          width={24}
-          height={24}
-        />
-        <span className="ml-2">Upload</span>
+
+      {/* Select Video Button */}
+      <Button type="button" className="uploader-button" onClick={open}>
+        <Image src="/assets/icons/upload.svg" alt="upload" width={24} height={24} />
+        <span className="ml-2">Select Video</span>
       </Button>
 
+      {/* Preview list + Confirm Upload */}
       {files.length > 0 && (
         <div className="uploader-preview-list mt-4">
           <h4 className="h4 text-light-100">Selected ({files.length})</h4>
 
           <ul className="space-y-3 mt-4">
             {files.map((file, index) => (
-              <li
-                key={index}
-                className="uploader-preview-item flex items-center justify-between"
-              >
+              <li key={index} className="uploader-preview-item flex items-center justify-between">
                 <div className="flex items-center gap-3 flex-1">
                   <div className="thumbnail">
-                    <Image
-                      src="/assets/icons/file-video.svg"
-                      alt="video"
-                      width={24}
-                      height={24}
-                    />
+                    <Image src="/assets/icons/file-video.svg" alt="video" width={24} height={24} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="preview-item-name">{file.name}</p>
@@ -141,7 +127,8 @@ const FileUploader = ({ className }: FileUploaderProps) => {
               </li>
             ))}
           </ul>
-
+          
+          {/* Confirm Upload */}
           <Button
             onClick={handleUpload}
             className="w-full mt-4 form-submit-button"
