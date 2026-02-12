@@ -13,6 +13,6 @@ export const navItems = [
         {
         name: "Analyse",
         icon: "/assets/icons/others.svg",
-        url: "/Analyse"
+        url: "/analyse"
     }
 ]
