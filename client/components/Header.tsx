@@ -2,14 +2,15 @@
 
 import Image from 'next/image'
 import { useAuth } from '@/context/AuthContext'
-
+import FileUploader from "@/components/FileUploader";
+ 
 const Header = () => {
   const { user, logout } = useAuth()
 
   return (
     <header className="header">
       <div className="header-wrapper">
-
+        <FileUploader />
         {/* Sign out button */}
         <button onClick={logout} className="sign-out-button">
           <Image

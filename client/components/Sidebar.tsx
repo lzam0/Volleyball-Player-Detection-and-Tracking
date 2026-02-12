@@ -9,9 +9,12 @@ import { useAuth } from '@/context/AuthContext'
 import { navItems } from "@/constants";
 
 const Sidebar = () => {
-    const pathname = usePathname();
-    const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const { user } = useAuth();
 
+  // Debug: Log user data
+  console.log("User data in Sidebar:", user);
+  
   return (
     <aside className="sidebar">
         {/* Logos for larger screens */}
@@ -66,10 +69,14 @@ const Sidebar = () => {
         {/* User Info */}
         <div className="sidebar-user-info">
           <div className="sidebar-user-avatar bg-brand flex-center text-white font-semibold">
-            {user?.fullName?.charAt(0).toUpperCase() || 'U'}
+            {user?.first_name?.charAt(0).toUpperCase() || 'U'}
           </div>
           <div className="hidden lg:block">
-            <p className="subtitle-2 text-light-100">{user?.fullName || 'User'}</p>
+            <p className="subtitle-2 text-light-100">
+              {user?.first_name && user?.last_name 
+                ? `${user.first_name} ${user.last_name}` 
+                : user?.first_name || 'User'}
+            </p>
             <p className="caption text-light-200">{user?.email}</p>
           </div>
         </div>

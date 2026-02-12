@@ -68,91 +68,91 @@ const upload = multer({
 class UploadController {
     // Middleware to handle file upload
     static uploadFile() {
-        return upload.single('file'); // matches frontend file input name
+        return upload.array('files', 10); // matches frontend file input name
     }
 
     // Save metadata into database
     static async saveFileMetadata(req, res) {
         try {
-            // Check if file is present
-            if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
-
-            // Extract file info
-            const { filename, originalname, path: filePath, mimetype, size } = req.file;
-
-            // Get image dimension
-            let width = null;
-            let height = null;
-            let fps = null;
-            let duration = null;
-            let totalFrames = null;
-
-            // Image dimension using size-of-image
-            if (mimetype.startsWith('image/')) {
-                const buffer = fs.readFileSync(filePath);
-                const dimensions = imageSize(buffer);      
-                width = dimensions.width;
-                height = dimensions.height;
+            const files = req.files;
+            if (!files || !files.length) {
+                return res.status(400).json({ message: 'No files uploaded' });
             }
 
-            // Video dimension using ffmpeg
-            if (mimetype.startsWith("video/")) {
-                const metadata = await new Promise((resolve, reject) => {
-                    ffmpeg.ffprobe(filePath, (err, data) => {
-                        if (err) reject(err);
-                        else resolve(data);
+            const savedFiles = [];
+            for (const file of files) {
+                const { filename, originalname, path: filePath, mimetype, size } = file;
+
+                let width = null;
+                let height = null;
+                let fps = null;
+                let duration = null;
+                let totalFrames = null;
+
+                // Image dimension
+                if (mimetype.startsWith('image/')) {
+                    const buffer = fs.readFileSync(filePath);
+                    const dimensions = imageSize(buffer);
+                    width = dimensions.width;
+                    height = dimensions.height;
+                }
+
+                // Video dimension
+                if (mimetype.startsWith('video/')) {
+                    const metadata = await new Promise((resolve, reject) => {
+                        ffmpeg.ffprobe(filePath, (err, data) => {
+                            if (err) reject(err);
+                            else resolve(data);
+                        });
                     });
-                });
-            
-                const videoStream = metadata.streams.find(s => s.codec_type === "video");
 
-                if (videoStream) {
-                    width = videoStream.width;
-                    height = videoStream.height;
+                    const videoStream = metadata.streams.find(s => s.codec_type === "video");
+                    if (videoStream) {
+                        width = videoStream.width;
+                        height = videoStream.height;
 
-                    // Frame rate (stored as fraction, e.g. "30/1")
-                    if (videoStream.r_frame_rate) {
-                        const [num, den] = videoStream.r_frame_rate.split("/").map(Number);
-                        fps = den ? (num / den) : null;
-                    }
+                        if (videoStream.r_frame_rate) {
+                            const [num, den] = videoStream.r_frame_rate.split("/").map(Number);
+                            fps = den ? (num / den) : null;
+                        }
 
-                    duration = parseFloat(videoStream.duration || metadata.format.duration || 0);
+                        duration = parseFloat(videoStream.duration || metadata.format.duration || 0);
 
-                    if (fps && duration) {
-                        totalFrames = Math.round(fps * duration);
+                        if (fps && duration) {
+                            totalFrames = Math.round(fps * duration);
+                        }
                     }
                 }
+
+                // User ID
+                const userId = req.user?.user_id || null;
+
+                // Save to database
+                const savedFile = await FileModel.insertFile({
+                    user_id: userId,
+                    filename,
+                    original_name: originalname,
+                    file_path: filePath,
+                    mime_type: mimetype,
+                    size,
+                    width,
+                    height,
+                    fps,
+                    duration,
+                    total_frames: totalFrames
+                });
+
+                savedFiles.push(savedFile);
             }
 
-            // Get user ID from request
-            const userId = req.user?.user_id || null;
-
-            // Insert metadata into database
-            const savedFile = await FileModel.insertFile({
-                user_id: userId || null,
-                filename,
-                original_name: originalname,
-                file_path: filePath,
-                mime_type: mimetype,
-                size,
-                width,
-                height,
-                fps,
-                duration,
-                total_frames: totalFrames
-            });
-            
-            console.log("USER FROM TOKEN:", req.user);
-
-            // Success response
             return res.status(200).json({
-                message: "File uploaded successfully",
-                file: savedFile
+                message: `${savedFiles.length} files uploaded successfully`,
+                files: savedFiles
             });
-        
-        } catch (err) { // Error Response
+
+        } catch (err) {
             console.error("Upload error:", err);
-            return res.status(500).json({ message: "Server error uploading file" });
+            return res.status(500).json({ message: "Server error uploading files" });
         }
     }
 }

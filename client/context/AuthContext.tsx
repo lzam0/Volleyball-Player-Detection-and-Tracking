@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 interface User {
   id: string;
   email: string;
-  fullName?: string;
-  // Add other user properties as needed
+  fullName: string;
+  first_name: string;
+  last_name: string;
 }
 
 interface AuthContextType {

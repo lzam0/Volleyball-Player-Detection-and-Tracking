@@ -98,8 +98,17 @@ const AuthForm = ({ type }: { type: FormType }) => {
         throw new Error(data.message || `${type === 'sign-in' ? 'Login' : 'Signup'} failed`)
       }
 
+      // Map backend response to frontend User interface
+      const userData = {
+        id: data.user.user_id,
+        email: data.user.email,
+        fullName: `${data.user.first_name || ''} ${data.user.last_name || ''}`.trim(),
+        first_name: data.user.first_name,
+        last_name: data.user.last_name
+      }
+
       // Store user in context
-      login(data.user)
+      login(userData)
 
       setSuccess(`${type === 'sign-in' ? 'Login' : 'Signup'} successful!`)
 
