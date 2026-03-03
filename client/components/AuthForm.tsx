@@ -27,7 +27,8 @@ const signInSchema = z.object({
 
 const signUpSchema = z.object({
   email: z.string().email("Invalid email address"),
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
   password: z.string().min(8, "Password must be at least 8 characters"),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -61,8 +62,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
   const form = useForm<SignInValues | SignUpValues>({
     resolver: zodResolver(formSchema),
     defaultValues: type === 'sign-in'
-      ? { email: "", password: "" }  // Sign-in default values
-      : { email: "", fullName: "", password: "", confirmPassword: "" }, // Sign-up default values
+      ? { email: "", password: "" }
+      : { email: "", firstName: "", lastName: "", password: "", confirmPassword: "" },
   })
 
 
@@ -82,7 +83,11 @@ const AuthForm = ({ type }: { type: FormType }) => {
 
       if (type === 'sign-up') {
         const signUpValues = values as z.infer<typeof signUpSchema>
-        body = { ...body, fullName: signUpValues.fullName }
+        body = {
+          ...body,
+          firstName: signUpValues.firstName,
+          lastName: signUpValues.lastName
+        }
       }
 
       const response = await fetch(endpoint, {
@@ -153,26 +158,47 @@ const AuthForm = ({ type }: { type: FormType }) => {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
 
-          {/* Full Name field (only for sign-up) */}
+          {/* Sign Up field */}
           {type === 'sign-up' && (
-            <FormField
-              control={form.control}
-              name="fullName"
-              render={({ field }) => (
-                <FormItem className="shad-form-item">
-                  <FormLabel className="shad-form-label">Full Name</FormLabel>
-                  <FormControl>
-                    <Input 
-                      placeholder="Enter your full name"
-                      className="shad-input"
-                      disabled={isLoading}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage className="shad-form-message" />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-2 gap-4">
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem className="shad-form-item">
+                    <FormLabel className="shad-form-label">First Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="First Name"
+                        className="shad-input"
+                        disabled={isLoading}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="shad-form-message" />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem className="shad-form-item">
+                    <FormLabel className="shad-form-label">Last Name</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Last Name"
+                        className="shad-input"
+                        disabled={isLoading}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage className="shad-form-message" />
+                  </FormItem>
+                )}
+              />
+            </div>
           )}
 
           {/* Email field */}
