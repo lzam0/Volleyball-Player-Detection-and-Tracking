@@ -135,6 +135,20 @@ const AuthForm = ({ type }: { type: FormType }) => {
         {type === 'sign-in' ? 'Sign In' : 'Sign Up'}
       </h1>
 
+      {/* Sign-in message */}
+      {type === 'sign-in' && (
+        <p className="text-sm text-gray-500 mb-2">
+          Welcome back! Please enter your credentials to sign in.
+        </p>
+      )}
+
+      {/* Sign-up message */}
+      {type === 'sign-up' && (
+        <p className="text-sm text-gray-500 mb-2">
+          Start analysing your volleyball performance today!
+        </p>
+      )}
+
       {/* React Hook Form wrapper */}
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
