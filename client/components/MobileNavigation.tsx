@@ -1,25 +1,22 @@
 "use client";
 
-import React, { useState } from 'react'
-import Link from 'next/link'
-import Image from 'next/image'
-import { usePathname } from 'next/navigation'
-import { cn } from '@/lib/utils'
-import { useAuth } from '@/context/AuthContext'
-import { navItems } from '@/constants'
+import React, { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/context/AuthContext";
+import { navItems } from "@/constants";
+import FileUploader from "./FileUploader";
 
 const MobileNavigation = () => {
-    const [isOpen, setIsOpen] = useState(false)
-    const pathname = usePathname()
-    const { user } = useAuth()
-
-    const handleUpload = () => {
-        // TODO: wire up your existing upload handler/modal here
-        console.log("Upload triggered")
-    }
+    const [isOpen, setIsOpen] = useState(false);
+    const [showUploader, setShowUploader] = useState(false);
+    const pathname = usePathname();
+    const { user } = useAuth();
 
     return (
-        <div className="lg:hidden">
+        <div className="sm:hidden">
             {/* Burger Button */}
             <button
                 onClick={() => setIsOpen(true)}
@@ -67,14 +64,13 @@ const MobileNavigation = () => {
 
                 {/* Nav Items */}
                 <nav className="flex-1 px-4 flex flex-col gap-6">
-
                     {/* Upload Button — top of nav */}
                     <button
                         onClick={() => {
-                            handleUpload()
-                            setIsOpen(false)
+                            setShowUploader(true); // OPEN modal
+                            setIsOpen(false); // CLOSE nav drawer
                         }}
-                        className="sidebar-nav-item w-full bg-brand hover:bg-brand/90 text-white transition rounded-xl"
+                        className="sidebar-nav-item w-full bg-brand hover:bg-brand/90 text-white transition rounded-xl flex items-center gap-2 px-4 py-2"
                     >
                         <Image
                             src="/assets/icons/upload.svg"
@@ -92,7 +88,7 @@ const MobileNavigation = () => {
                             <Link key={name} href={url} onClick={() => setIsOpen(false)}>
                                 <li
                                     className={cn(
-                                        "sidebar-nav-item",
+                                        "sidebar-nav-item flex items-center gap-2 px-4 py-2 rounded-xl",
                                         pathname === url && "shad-active"
                                     )}
                                 >
@@ -115,23 +111,31 @@ const MobileNavigation = () => {
 
                 {/* User Info at Bottom */}
                 <div className="p-4 border-t border-light-400/20">
-                    <div className="sidebar-user-info">
-                        <div className="sidebar-user-avatar bg-brand flex-center text-white font-semibold">
-                            {user?.first_name?.charAt(0).toUpperCase() || 'U'}
+                    <div className="sidebar-user-info flex items-center gap-2">
+                        <div className="sidebar-user-avatar bg-brand flex-center text-white font-semibold w-8 h-8 rounded-full flex items-center justify-center">
+                            {user?.first_name?.charAt(0).toUpperCase() || "U"}
                         </div>
                         <div>
                             <p className="subtitle-2 text-light-100">
                                 {user?.first_name && user?.last_name
                                     ? `${user.first_name} ${user.last_name}`
-                                    : user?.first_name || 'User'}
+                                    : user?.first_name || "User"}
                             </p>
                             <p className="caption text-light-200">{user?.email}</p>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    )
-}
 
-export default MobileNavigation
+            {/* FileUploader modal */}
+            {showUploader && (
+                <FileUploader
+                    isOpen={showUploader}
+                    onClose={() => setShowUploader(false)} // CLOSE modal callback
+                />
+            )}
+        </div>
+    );
+};
+
+export default MobileNavigation;

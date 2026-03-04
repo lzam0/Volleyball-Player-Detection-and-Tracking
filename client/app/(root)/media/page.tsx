@@ -3,9 +3,11 @@ import Gallery from '@/components/Gallery'
 
 const page = () => {
   return (
-    <div className="p-6">
-      <h1 className="text-3xl font-bold mb-6">Analyse Video</h1>
-      <Gallery />
+    <div className="page-container">
+      <section className="w-full">
+        <h1 className="h1 capitalize">Media Gallery</h1>
+        <Gallery />
+      </section>
     </div>
   )
 }

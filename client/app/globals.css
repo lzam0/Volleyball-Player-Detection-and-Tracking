@@ -365,11 +365,19 @@
 
   /* Card */
   .file-card {
-    @apply flex cursor-pointer flex-col gap-6 rounded-[18px] bg-white p-5 shadow-sm transition-all hover:shadow-drop-3 !important;
+    @apply w-full relative rounded-lg overflow-hidden bg-white border border-white transition-all duration-300 cursor-pointer;
+  }
+
+  .file-card:hover {
+    @apply border-4 border-blue;
   }
 
   .file-card-details {
     @apply flex flex-col gap-2 text-light-100 !important;
+  }
+
+  .file-date {
+    @apply text-[10px] text-zinc-500 font-mono;
   }
 
   /* Chart */
@@ -609,5 +617,47 @@
 
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* Mobile override */
+@media screen and (max-width: 640px) {
+  .upload-modal {
+    width: 92%;
+    max-width: 500px;
+    border-radius: 16px;
+  }
+
+  .upload-modal-header {
+    padding: 14px 16px !important;
+  }
+
+  .upload-modal-body {
+    padding: 12px 16px !important;
+    gap: 12px !important;
+    max-height: 65vh !important;
+  }
+
+  .upload-modal-footer {
+    padding: 12px 16px !important;
+  }
+
+  .upload-dropzone {
+    padding: 20px 16px !important;
+  }
+
+  .upload-input {
+    height: 44px !important;
+    font-size: 13px !important;
+  }
+
+  .upload-browse-btn {
+    padding: 8px 16px !important;
+    font-size: 13px !important;
+  }
+
+  .upload-file-list {
+    max-height: 120px;
+    overflow-y: auto;
   }
 }

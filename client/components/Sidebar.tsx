@@ -14,32 +14,32 @@ const Sidebar = () => {
 
   // Debug: Log user data
   console.log("User data in Sidebar:", user);
-  
+
   return (
     <aside className="sidebar">
-        {/* Logos for larger screens */}
-        <Link href="/">
-            <Image
-                src="/assets/icons/logo.svg"
-                alt="logo"
-                width={160}
-                height={50}
-                className="hidden h-auto lg:block"
-            />
+      {/* Logos for larger screens */}
+      <Link href="/">
+        <Image
+          src="/assets/icons/logo.svg"
+          alt="logo"
+          width={160}
+          height={50}
+          className="hidden h-auto lg:block"
+        />
 
-            {/* Logo for smaller screens */}
-            <Image
-                src="/assets/icons/logo-brand.svg"
-                alt="logo"
-                width={52}
-                height={52}
-                className="lg:hidden"
-            />
-        </Link>
+        {/* Logo for smaller screens */}
+        <Image
+          src="/assets/icons/logo-brand.svg"
+          alt="logo"
+          width={52}
+          height={52}
+          className="lg:hidden"
+        />
+      </Link>
 
-        <nav className="sidebar-nav">
-            <ul className="flex flex-1 flex-col gap-6">
-            {navItems.map(({ url, name, icon }) => (
+      <nav className="sidebar-nav">
+        <ul className="flex flex-1 flex-col gap-6">
+          {navItems.map(({ url, name, icon }) => (
             <Link key={name} href={url} className="lg:w-full">
               <li
                 className={cn(
@@ -73,8 +73,8 @@ const Sidebar = () => {
           </div>
           <div className="hidden lg:block">
             <p className="subtitle-2 text-light-100">
-              {user?.first_name && user?.last_name 
-                ? `${user.first_name} ${user.last_name}` 
+              {user?.first_name && user?.last_name
+                ? `${user.first_name} ${user.last_name}`
                 : user?.first_name || 'User'}
             </p>
             <p className="caption text-light-200">{user?.email}</p>
