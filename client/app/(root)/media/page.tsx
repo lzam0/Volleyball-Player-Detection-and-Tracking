@@ -1,7 +1,7 @@
 import React from 'react'
 import Gallery from '@/components/Gallery'
 
-const page = () => {
+const MediaPage = () => {
   return (
     <div className="page-container">
       <section className="w-full">
@@ -12,4 +12,4 @@ const page = () => {
   )
 }
 
-export default page
+export default MediaPage

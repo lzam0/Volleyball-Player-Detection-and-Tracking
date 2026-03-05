@@ -1,11 +1,19 @@
-"use client"
-import React, { useState } from 'react'
-import Thumbnail from './Thumbnail'
+"use client";
 
-const Card = () => {
-    const [expanded, setExpanded] = useState(false)
+import React, { useState } from "react";
+import ClipCard from "./ClipCard";
 
-    // Placeholder metadata — replace with real props later
+const FileCard = () => {
+    const [expanded, setExpanded] = useState(false);
+
+    // Placeholder — replace with real props later
+    const clip = {
+        id: "1",
+        title: "Untitled Video",
+        date: "Example Date [MM/DD/YYYY]",
+        duration: "00:00",
+    };
+
     const metadata = {
         resolution: "1920 × 1080",
         fps: "30",
@@ -13,51 +21,16 @@ const Card = () => {
         uploaded: "03/04/2026",
         videoSize: "512 MB",
         videoLength: "00:00",
-    }
+    };
 
     return (
         <>
-            {/* Card */}
-            <div
+            <ClipCard
+                {...clip}
                 onClick={() => setExpanded(true)}
-                className="file-card group"
-            >
-                {/* Thumbnail */}
-                <div className="relative w-full h-36 bg-zinc-950">
-                    <Thumbnail />
-                    <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                </div>
+            />
 
-                {/* Content */}
-                <div className="p-3">
-                    <div className="flex items-center justify-between mb-2">
-                        <h3 className="card-title line-clamp-2">
-                            Untitled Video
-                        </h3>
-                        <span className="file-card-details">
-                            00:00
-                        </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-1.5">
-                            <span className="file-date">Date:</span>
-                            <span className="file-date font-medium">
-                                Example Date [MM/DD/YYYY]
-                            </span>
-                        </div>
-
-                        <button
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white transition-all duration-200"
-                        >
-                            ⋮
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {/* Expanded Modal */}
+            {/* Expanded Modal — FileCard only */}
             {expanded && (
                 <div
                     onClick={() => setExpanded(false)}
@@ -67,18 +40,15 @@ const Card = () => {
                         onClick={(e) => e.stopPropagation()}
                         className="bg-zinc-900 rounded-xl w-[900px] max-w-[95%] p-6 border border-zinc-800"
                     >
-                        {/* Title */}
                         <h2 className="text-white text-lg font-semibold mb-4">
-                            Untitled Video
+                            {clip.title}
                         </h2>
 
-                        {/* Preview */}
                         <div className="w-full h-96 bg-zinc-800 rounded-lg mb-5 flex items-center justify-center text-zinc-500">
                             Large Preview Area
                         </div>
 
-                        {/* Metadata */}
-                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
                             {[
                                 { label: "Resolution", value: metadata.resolution },
                                 { label: "FPS", value: metadata.fps },
@@ -101,7 +71,6 @@ const Card = () => {
                             ))}
                         </div>
 
-                        {/* Footer */}
                         <div className="flex justify-end">
                             <button
                                 onClick={() => setExpanded(false)}
@@ -114,7 +83,7 @@ const Card = () => {
                 </div>
             )}
         </>
-    )
-}
+    );
+};
 
-export default Card
+export default FileCard;

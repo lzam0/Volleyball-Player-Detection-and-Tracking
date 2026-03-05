@@ -1,5 +1,5 @@
 import React from 'react'
-import Card from './Card'
+import FileCard from './FileCard'
 
 const Gallery = () => {
     return (
@@ -8,16 +8,16 @@ const Gallery = () => {
             {/* TODO: Order Files */}
 
             {/* File Cards */}
-            <Card />
-            <Card />
-            <Card />
-            <Card />
-            <Card />
-            <Card />
-            <Card />
-            <Card />
-            <Card />
-            <Card />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
+            <FileCard />
         </div>
     )
 }

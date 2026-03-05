@@ -2,9 +2,10 @@
 
 import React from 'react'
 import Analyse from "@/components/Analyse";
+import UpdatedAnalyse from "@/components/Updated-Analyse";
 
 const AnalysePage = () => {
-    return <Analyse />;
+    return <UpdatedAnalyse />;
 }
 
 export default AnalysePage

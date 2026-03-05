@@ -27,6 +27,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import StepBadge from "./StepBadge";
+import StepDivider from "./StepDivider";
+import ClipCard from "./ClipCard";
 
 // ── Placeholder data — replace with real API data ────────────────────────────
 const MOCK_CLIPS = [
@@ -36,6 +39,12 @@ const MOCK_CLIPS = [
   { id: "4", title: "Friendly — Away", date: "20/02/2026", duration: "88:32", size: "1.9 GB" },
   { id: "5", title: "Training Session B", date: "18/02/2026", duration: "31:05", size: "800 MB" },
   { id: "6", title: "League Match Day 12", date: "15/02/2026", duration: "90:00", size: "2.0 GB" },
+  { id: "7", title: "Match Day — First Half", date: "01/03/2026", duration: "45:00", size: "1.2 GB" },
+  { id: "8", title: "Training Session A", date: "28/02/2026", duration: "22:14", size: "640 MB" },
+  { id: "9", title: "Cup Quarter Final", date: "25/02/2026", duration: "90:00", size: "2.1 GB" },
+  { id: "10", title: "Friendly — Away", date: "20/02/2026", duration: "88:32", size: "1.9 GB" },
+  { id: "11", title: "Training Session B", date: "18/02/2026", duration: "31:05", size: "800 MB" },
+  { id: "12", title: "League Match Day 12", date: "15/02/2026", duration: "90:00", size: "2.0 GB" },
 ];
 
 const MODELS = [
@@ -44,93 +53,6 @@ const MODELS = [
   { value: "yolov8m", label: "YOLOv8 Medium", description: "Higher accuracy" },
   { value: "yolov8l", label: "YOLOv8 Large", description: "Best accuracy, slower" },
 ];
-
-// ── Step progress indicator ──────────────────────────────────────────────────
-const StepBadge = ({
-  number,
-  label,
-  state,
-}: {
-  number: number;
-  label: string;
-  state: "complete" | "active" | "locked";
-}) => (
-  <div className="flex items-center gap-2">
-    <div
-      className={cn(
-        "flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold transition-all duration-300",
-        state === "complete" && "bg-emerald-500 text-white",
-        state === "active" && "bg-brand text-white ring-4 ring-brand/20",
-        state === "locked" && "bg-light-300 text-light-200"
-      )}
-    >
-      {state === "complete" ? <CheckCircle2 className="w-4 h-4" /> : number}
-    </div>
-    <span
-      className={cn(
-        "text-sm font-medium hidden sm:block",
-        state === "complete" && "text-emerald-600",
-        state === "active" && "text-dark-200",
-        state === "locked" && "text-light-200"
-      )}
-    >
-      {label}
-    </span>
-  </div>
-);
-
-const StepDivider = ({ active }: { active: boolean }) => (
-  <div
-    className={cn(
-      "flex-1 h-px mx-2 transition-all duration-500",
-      active ? "bg-emerald-400" : "bg-light-300"
-    )}
-  />
-);
-
-// ── Clip thumbnail card ──────────────────────────────────────────────────────
-const ClipCard = ({
-  clip,
-  selected,
-  onClick,
-}: {
-  clip: (typeof MOCK_CLIPS)[0];
-  selected: boolean;
-  onClick: () => void;
-}) => (
-  <button
-    onClick={onClick}
-    className={cn(
-      "group text-left rounded-xl border bg-white overflow-hidden transition-all duration-200 hover:shadow-drop-2 w-full",
-      selected
-        ? "border-brand ring-2 ring-brand/30 shadow-drop-2"
-        : "border-light-300 hover:border-brand/50"
-    )}
-  >
-    <div className="w-full h-24 bg-zinc-950 flex items-center justify-center relative">
-      <Film
-        className={cn(
-          "w-7 h-7 transition-colors",
-          selected ? "text-brand" : "text-zinc-600 group-hover:text-brand/70"
-        )}
-      />
-      <div className="absolute bottom-2 right-2 text-[10px] font-mono text-zinc-400 bg-zinc-900/80 px-1.5 py-0.5 rounded">
-        {clip.duration}
-      </div>
-      {selected && (
-        <div className="absolute top-2 right-2">
-          <CheckCircle2 className="w-5 h-5 text-brand drop-shadow" />
-        </div>
-      )}
-    </div>
-    <div className="p-2.5">
-      <p className="text-dark-200 text-xs font-semibold line-clamp-1 mb-0.5">
-        {clip.title}
-      </p>
-      <p className="text-light-200 text-[11px]">{clip.date}</p>
-    </div>
-  </button>
-);
 
 // ── Main page ────────────────────────────────────────────────────────────────
 const AnalysePage = () => {
@@ -180,7 +102,7 @@ const AnalysePage = () => {
         <StepBadge number={4} label="Run" state={!step3Complete ? "locked" : "active"} />
       </div>
 
-      <div className="flex flex-col gap-5 max-w-5xl">
+      <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto">
 
         {/* ── STEP 1: Select clip ─────────────────────────────────────────── */}
         <Card className="shadow-drop-1 border-light-300">
@@ -237,7 +159,7 @@ const AnalysePage = () => {
               {MOCK_CLIPS.map((clip) => (
                 <ClipCard
                   key={clip.id}
-                  clip={clip}
+                  {...clip}
                   selected={selectedClip?.id === clip.id}
                   onClick={() => handleSelectClip(clip)}
                 />
@@ -292,6 +214,7 @@ const AnalysePage = () => {
                   [ CourtPointPicker component goes here ]
                 </div>
                 <div className="flex justify-end">
+                  <Button>Clear Points</Button>
                   <Button
                     onClick={() => setCourtPointsDone(true)}
                     className="shad-submit-btn px-6 h-[46px]"
