@@ -36,7 +36,9 @@ class FileModel {
         height = null,
         fps = null,
         duration = null,
-        total_frames = null
+        total_frames = null,
+        title = null,
+        footage_date = null
     }) {
         const query = `
             INSERT INTO files 

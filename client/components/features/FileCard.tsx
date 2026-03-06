@@ -3,24 +3,26 @@
 import React, { useState } from "react";
 import ClipCard from "./ClipCard";
 
-const FileCard = () => {
+const FileCard = ({ file }: { file: any }) => {
     const [expanded, setExpanded] = useState(false);
 
-    // Placeholder — replace with real props later
+    if (!file) return null;
+
+    // Format metadata for display
     const clip = {
-        id: "1",
-        title: "Untitled Video",
-        date: "Example Date [MM/DD/YYYY]",
-        duration: "00:00",
+        id: file.id?.toString() || "unknown",
+        title: file.title || file.original_name || "Untitled Video",
+        date: file.footage_date ? new Date(file.footage_date).toLocaleDateString() : "No Date",
+        duration: file.duration ? `${Math.floor(file.duration / 60)}:${(file.duration % 60).toString().padStart(2, '0')}` : "00:00",
     };
 
     const metadata = {
-        resolution: "1920 × 1080",
-        fps: "30",
-        totalFrames: "18,000",
-        uploaded: "03/04/2026",
-        videoSize: "512 MB",
-        videoLength: "00:00",
+        resolution: file.width && file.height ? `${file.width} × ${file.height}` : "Unknown",
+        fps: file.fps ? Math.round(file.fps).toString() : "Unknown",
+        totalFrames: file.total_frames ? file.total_frames.toLocaleString() : "Unknown",
+        uploaded: new Date(file.uploaded_at).toLocaleDateString(),
+        videoSize: file.size ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` : "Unknown",
+        videoLength: clip.duration,
     };
 
     return (
