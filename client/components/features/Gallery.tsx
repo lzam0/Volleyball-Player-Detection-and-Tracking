@@ -10,7 +10,7 @@ const Gallery = () => {
     useEffect(() => {
         const fetchFiles = async () => {
             try {
-                const res = await fetch("http://localhost:5000/upload", {
+                const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
                     credentials: "include"
                 });
                 if (!res.ok) throw new Error("Failed to fetch files");

@@ -75,8 +75,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
 
     try {
       const endpoint = type === 'sign-in'
-        ? "http://localhost:5000/api/login"
-        : "http://localhost:5000/api/signup"
+        ? `${process.env.NEXT_PUBLIC_API_URL}api/login`
+        : `${process.env.NEXT_PUBLIC_API_URL}api/signup`
 
       // Use type guard to narrow values
       let body: Record<string, string> = { email: values.email, password: values.password }
@@ -230,7 +230,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
               <FormItem className="shad-form-item">
                 <FormLabel className="shad-form-label">Password</FormLabel>
                 <FormControl>
-                  <Input 
+                  <Input
                     type="password"
                     placeholder="Enter your password"
                     className="shad-input"
@@ -252,7 +252,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
                 <FormItem className="shad-form-item">
                   <FormLabel className="shad-form-label">Confirm Password</FormLabel>
                   <FormControl>
-                    <Input 
+                    <Input
                       type="password"
                       placeholder="Confirm your password"
                       className="shad-input"
@@ -267,7 +267,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
           )}
 
           {/* Submit button */}
-          <Button 
+          <Button
             type="submit"
             className="form-submit-button w-full"
             disabled={isLoading}
@@ -286,8 +286,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
       {/* Switch between sign-in and sign-up */}
       <p className="body-2 text-center text-light-100 mt-4">
         {type === 'sign-in' ? "Don't have an account? " : "Already have an account? "}
-        <Link 
-          href={type === 'sign-in' ? '/sign-up' : '/sign-in'} 
+        <Link
+          href={type === 'sign-in' ? '/sign-up' : '/sign-in'}
           className="text-brand font-medium"
         >
           {type === 'sign-in' ? 'Sign Up' : 'Sign In'}

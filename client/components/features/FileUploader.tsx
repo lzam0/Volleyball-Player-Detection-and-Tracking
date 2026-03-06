@@ -102,7 +102,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
       formData.append("title", videoTitle.trim());
       formData.append("footage_date", footageDate);
 
-      const res = await fetch("http://localhost:5000/upload", {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
         method: "POST",
         body: formData,
         credentials: "include",

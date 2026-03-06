@@ -148,7 +148,7 @@ const Annotate = ({
       if (!fileId) { setLoading(false); return; }
       try {
         setLoading(true);
-        const res = await fetch(`http://localhost:5000/api/files/${fileId}/random-frame`);
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}api/files/${fileId}/random-frame`);
         const data = await res.json();
         if (data.frameData) setFrameData(data.frameData);
       } catch (err) {
@@ -230,8 +230,8 @@ const Annotate = ({
                   i < points.length
                     ? "bg-emerald-500 border-emerald-400 text-white"
                     : i === points.length
-                    ? "bg-brand border-brand text-white"
-                    : "bg-light-400 border-light-300 text-light-200"
+                      ? "bg-brand border-brand text-white"
+                      : "bg-light-400 border-light-300 text-light-200"
                 )}
               >
                 {i + 1}
