@@ -112,12 +112,32 @@ The frontend application should now be accessible, likely at http://localhost:51
 
 ### Usage
 
-1. Open the application URL in your web browser.
+1. **Sign In/Up**: Access the application through the authentication gate.
+2. **Upload Footage**: Use the **File Uploader** to add MP4/MOV videos with custom titles and footage dates.
+3. **Media Gallery**: View all uploaded clips with real-time extracted metadata (resolution, duration, etc.).
+4. **Analyse Pipeline**:
+    - **Step 1**: Select a clip from your real library.
+    - **Step 2**: **Annotate Court Points** — Place 10 reference points on a randomly extracted frame.
+    - **Step 3**: Select a YOLO detection model.
+    - **Step 4**: Review configuration and **Run Analysis**.
+5. **Visualize**: View processed tracking results and performance metrics.
 
-2. Upload an image via drag-and-drop or file selection.
+---
 
-3. Select an image you would like to analyse
+## Technical Implementation Details
 
-4. Click Analyse.
+### Responsive Court Annotation
+To ensure annotation points remain accurate across all screen sizes and resolutions:
+- **Normalized Coordinates**: Points are stored as decimal percentages (0.0 to 1.0) relative to the image dimensions rather than absolute pixels.
+- **Dynamic Scaling**: The UI uses CSS percentage-based positioning (`left: x%`, `top: y%`) to render points and SVG lines, keeping them perfectly locked to the video frame during browser resizing.
 
-5. View the processed image with bounding boxes or classification results below.
+### Random Frame Extraction (In-Memory)
+The "Analyse" step uses a custom Node.js controller that:
+- Uses `ffprobe` to determine the total duration of a video.
+- Picks a random timestamp (avoiding the extreme start/end).
+- Spawns an `ffmpeg` process to extract a single frame and pipes it directly to the response as a **Base64 Data URL**, avoiding unnecessary disk I/O.
+
+### Dynamic State Management
+- **React Hooks**: Utilizes `useEffect` for synchronized data fetching on component mount.
+- **Environment Variables**: API endpoints are externalized via `NEXT_PUBLIC_API_URL` for flexible deployment across development and production environments.
+- **Real Metadata Binding**: Files are processed upon upload to extract physical properties (width, height, fps, duration) which are saved to the PostgreSQL database and bound to the frontend components.

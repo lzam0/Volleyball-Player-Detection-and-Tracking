@@ -19,10 +19,10 @@ const POINT_DESCRIPTIONS = [
 ];
 
 type Point = {
-  x: number;
-  y: number;
-  displayX: number;
-  displayY: number;
+  normX: number; // 0 to 1 relative to image width
+  normY: number; // 0 to 1 relative to image height
+  x: number;     // Natural coordinate (original image scale)
+  y: number;     // Natural coordinate (original image scale)
   description: string;
 };
 
@@ -45,16 +45,22 @@ const AnnotateFrame = ({
     const rect = img.getBoundingClientRect();
     const displayX = e.clientX - rect.left;
     const displayY = e.clientY - rect.top;
-    const scaleX = img.naturalWidth / rect.width;
-    const scaleY = img.naturalHeight / rect.height;
+
+    // Normalized coordinates (0-1)
+    const normX = displayX / rect.width;
+    const normY = displayY / rect.height;
+
+    // Natural coordinates (scaled to actual image resolution)
+    const x = normX * img.naturalWidth;
+    const y = normY * img.naturalHeight;
 
     setPoints([
       ...points,
       {
-        x: displayX * scaleX,
-        y: displayY * scaleY,
-        displayX,
-        displayY,
+        normX,
+        normY,
+        x,
+        y,
         description: POINT_DESCRIPTIONS[points.length],
       },
     ]);
@@ -82,8 +88,8 @@ const AnnotateFrame = ({
           return (
             <line
               key={i}
-              x1={prev.displayX} y1={prev.displayY}
-              x2={point.displayX} y2={point.displayY}
+              x1={`${prev.normX * 100}%`} y1={`${prev.normY * 100}%`}
+              x2={`${point.normX * 100}%`} y2={`${point.normY * 100}%`}
               stroke="#22c55e" strokeWidth="1.5"
             />
           );
@@ -97,8 +103,8 @@ const AnnotateFrame = ({
           title={`${i + 1}. ${p.description}`}
           className="absolute flex items-center justify-center rounded-full text-white font-bold pointer-events-none z-10 select-none"
           style={{
-            left: p.displayX,
-            top: p.displayY,
+            left: `${p.normX * 100}%`,
+            top: `${p.normY * 100}%`,
             transform: "translate(-50%, -50%)",
             width: 22,
             height: 22,
