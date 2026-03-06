@@ -7,22 +7,31 @@ const Gallery = () => {
     const [files, setFiles] = useState([]);
     const [loading, setLoading] = useState(true);
 
+    // Refresh file gallery
     useEffect(() => {
         const fetchFiles = async () => {
             try {
+                // Fetch files from API
                 const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
                     credentials: "include"
                 });
+
+                // Check response
                 if (!res.ok) throw new Error("Failed to fetch files");
+
+                // Set files
                 const data = await res.json();
                 setFiles(data);
             } catch (err) {
+                // Log error
                 console.error("Error fetching gallery files:", err);
             } finally {
+                // Set loading to false
                 setLoading(false);
             }
         };
 
+        // Fetch files
         fetchFiles();
     }, []);
 

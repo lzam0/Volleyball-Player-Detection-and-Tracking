@@ -1,6 +1,6 @@
 const express = require('express');
 const cookieParser = require("cookie-parser");
-const cors = require ("cors");
+const cors = require("cors");
 const path = require('path');
 const dotenv = require("dotenv");
 
@@ -37,8 +37,8 @@ app.use("/results", express.static(path.join(__dirname, 'results'))); // results
 // Routes
 app.use("/upload", fileRoutes);
 app.use("/video", videoRoutes);
-app.use("/api", frameRoutes);
+app.use("/api/files", frameRoutes);
 app.use("/api", annotationRoutes);
 
 // Start Server
-app.listen(5000, () => console.log("🛰️ Server running on port 5000 🛰️"));
+app.listen(5000, () => console.log(`🛰️ Server running on port ${process.env.PORT || 5000} 🛰️`));

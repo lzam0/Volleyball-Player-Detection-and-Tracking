@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   CheckCircle2,
   Film,
@@ -32,22 +32,6 @@ import StepDivider from "@/components/shared/StepDivider";
 import ClipCard from "./ClipCard";
 import Annotate from "./Annotate";
 
-// ── Placeholder data — replace with real API data ────────────────────────────
-const MOCK_CLIPS = [
-  { id: "1", title: "Match Day — First Half", date: "01/03/2026", duration: "45:00", size: "1.2 GB" },
-  { id: "2", title: "Training Session A", date: "28/02/2026", duration: "22:14", size: "640 MB" },
-  { id: "3", title: "Cup Quarter Final", date: "25/02/2026", duration: "90:00", size: "2.1 GB" },
-  { id: "4", title: "Friendly — Away", date: "20/02/2026", duration: "88:32", size: "1.9 GB" },
-  { id: "5", title: "Training Session B", date: "18/02/2026", duration: "31:05", size: "800 MB" },
-  { id: "6", title: "League Match Day 12", date: "15/02/2026", duration: "90:00", size: "2.0 GB" },
-  { id: "7", title: "Match Day — First Half", date: "01/03/2026", duration: "45:00", size: "1.2 GB" },
-  { id: "8", title: "Training Session A", date: "28/02/2026", duration: "22:14", size: "640 MB" },
-  { id: "9", title: "Cup Quarter Final", date: "25/02/2026", duration: "90:00", size: "2.1 GB" },
-  { id: "10", title: "Friendly — Away", date: "20/02/2026", duration: "88:32", size: "1.9 GB" },
-  { id: "11", title: "Training Session B", date: "18/02/2026", duration: "31:05", size: "800 MB" },
-  { id: "12", title: "League Match Day 12", date: "15/02/2026", duration: "90:00", size: "2.0 GB" },
-];
-
 const MODELS = [
   { value: "yolov8n", label: "YOLOv8 Nano", description: "Fast, lower accuracy" },
   { value: "yolov8s", label: "YOLOv8 Small", description: "Balanced" },
@@ -57,7 +41,13 @@ const MODELS = [
 
 // ── Main page ────────────────────────────────────────────────────────────────
 const AnalysePage = () => {
-  const [selectedClip, setSelectedClip] = useState<(typeof MOCK_CLIPS)[0] | null>(null);
+  // File States
+  const [files, setFiles] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Clip States
+  // Clip States
+  const [selectedClip, setSelectedClip] = useState<any | null>(null);
   const [courtPointsDone, setCourtPointsDone] = useState(false);
   const [selectedModel, setSelectedModel] = useState("");
   const [isRunning, setIsRunning] = useState(false);
@@ -66,7 +56,42 @@ const AnalysePage = () => {
   const step2Complete = courtPointsDone;
   const step3Complete = !!selectedModel;
 
-  const handleSelectClip = (clip: (typeof MOCK_CLIPS)[0]) => {
+  // Refresh file gallery
+  useEffect(() => {
+    const fetchFiles = async () => {
+      try {
+        // Fetch files from API
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
+          credentials: "include"
+        });
+
+        // Check response
+        if (!res.ok) throw new Error("Failed to fetch files");
+
+        // Set files
+        const data = await res.json();
+        setFiles(data);
+
+        // Set default clip
+        setSelectedClip(data[0]);
+        setCourtPointsDone(false);
+        setSelectedModel("");
+      } catch (err) {
+
+        console.error("Error fetching gallery files:", err);
+      } finally {
+        // Set loading to false
+        setLoading(false);
+      }
+    };
+
+    // Fetch files
+    fetchFiles();
+  }, []);
+
+  // ── Functions ──────────────────────────────────────────────────────────────
+  // Select Clip
+  const handleSelectClip = (clip: any) => {
     setSelectedClip(clip);
     setCourtPointsDone(false);
     setSelectedModel("");
@@ -139,9 +164,11 @@ const AnalysePage = () => {
               <div className="flex items-center gap-3 bg-brand/5 border border-brand/20 rounded-xl px-4 py-3 mb-4">
                 <Film className="w-4 h-4 text-brand shrink-0" />
                 <div className="flex-1 min-w-0">
-                  <p className="subtitle-2 text-dark-200 truncate">{selectedClip.title}</p>
+                  <p className="subtitle-2 text-dark-200 truncate">{selectedClip.title || selectedClip.original_name}</p>
                   <p className="caption text-light-100">
-                    {selectedClip.date} · {selectedClip.duration} · {selectedClip.size}
+                    {selectedClip.footage_date ? new Date(selectedClip.footage_date).toLocaleDateString() : "No Date"} ·
+                    {selectedClip.duration ? `${Math.floor(selectedClip.duration / 60)}:${(selectedClip.duration % 60).toString().padStart(2, '0')}` : "00:00"} ·
+                    {selectedClip.size ? `${(selectedClip.size / (1024 * 1024)).toFixed(2)} MB` : "Unknown Size"}
                   </p>
                 </div>
                 <Button
@@ -156,16 +183,25 @@ const AnalysePage = () => {
             )}
 
             {/* Clip grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-              {MOCK_CLIPS.map((clip) => (
-                <ClipCard
-                  key={clip.id}
-                  {...clip}
-                  selected={selectedClip?.id === clip.id}
-                  onClick={() => handleSelectClip(clip)}
-                />
-              ))}
-            </div>
+            {loading ? (
+              <div className="text-light-100 py-10 text-center">Loading your clips...</div>
+            ) : files.length === 0 ? (
+              <div className="text-light-100 py-10 text-center">No clips found. Upload some footage first.</div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                {files.map((file: any) => (
+                  <ClipCard
+                    key={file.id}
+                    id={file.id.toString()}
+                    title={file.title || file.original_name}
+                    date={file.footage_date ? new Date(file.footage_date).toLocaleDateString() : "No Date"}
+                    duration={file.duration ? `${Math.floor(file.duration / 60)}:${(file.duration % 60).toString().padStart(2, '0')}` : "00:00"}
+                    selected={selectedClip?.id === file.id}
+                    onClick={() => handleSelectClip(file)}
+                  />
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -292,8 +328,8 @@ const AnalysePage = () => {
               {[
                 {
                   label: "Clip",
-                  value: selectedClip?.title ?? "—",
-                  sub: selectedClip ? `${selectedClip.duration} · ${selectedClip.size}` : "",
+                  value: (selectedClip?.title || selectedClip?.original_name) ?? "—",
+                  sub: selectedClip ? `${selectedClip.duration ? `${Math.floor(selectedClip.duration / 60)}:${(selectedClip.duration % 60).toString().padStart(2, '0')}` : "00:00"} · ${(selectedClip.size / (1024 * 1024)).toFixed(2)} MB` : "",
                 },
                 {
                   label: "Court Points",
