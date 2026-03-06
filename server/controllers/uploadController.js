@@ -40,7 +40,7 @@ const storage = multer.diskStorage({
         // store the folder path in req so we can use it in filename
         req.newFileFolder = folderPath;
         req.newFileNameOnly = newFileName + ext;
-        
+
         // set destination to the new folder
         cb(null, folderPath);
     },
@@ -124,8 +124,9 @@ class UploadController {
                     }
                 }
 
-                // User ID
+                // User ID and Metadata from frontend
                 const userId = req.user?.user_id || null;
+                const { title, footage_date } = req.body;
 
                 // Save to database
                 const savedFile = await FileModel.insertFile({
@@ -139,7 +140,9 @@ class UploadController {
                     height,
                     fps,
                     duration,
-                    total_frames: totalFrames
+                    total_frames: totalFrames,
+                    title,
+                    footage_date
                 });
 
                 savedFiles.push(savedFile);

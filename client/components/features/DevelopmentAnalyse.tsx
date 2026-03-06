@@ -28,8 +28,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import StepBadge from "./StepBadge";
-import StepDivider from "./StepDivider";
+import StepBadge from "@/components/shared/StepBadge";
+import StepDivider from "@/components/shared/StepDivider";
 
 const MOCK_CLIPS = [
   { id: "1", title: "Match Day — First Half", date: "01/03/2026", duration: "45:00", size: "1.2 GB" },

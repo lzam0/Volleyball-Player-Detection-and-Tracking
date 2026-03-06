@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { useAuth } from '@/context/AuthContext'
-import FileUploader from "@/components/FileUploader";
+import FileUploader from "@/components/features/FileUploader";
 
 const Header = () => {
   const { user, logout } = useAuth()

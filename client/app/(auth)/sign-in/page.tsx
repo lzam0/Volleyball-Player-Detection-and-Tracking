@@ -1,4 +1,4 @@
-import AuthForm from '@/components/AuthForm'
+import AuthForm from '@/components/features/AuthForm'
 
 export default function SignInPage() {
   return <AuthForm type="sign-in" />

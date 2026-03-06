@@ -3,7 +3,7 @@
 import React from "react";
 import { CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import Thumbnail from "./Thumbnail";
+import Thumbnail from "@/components/shared/Thumbnail";
 
 export interface ClipCardProps {
     id: string;

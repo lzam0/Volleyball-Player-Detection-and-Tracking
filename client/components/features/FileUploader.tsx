@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useDropzone, FileRejection } from "react-dropzone";
 import { cn } from "@/lib/utils";
-import { Button } from "./ui/button";
+import { Button } from "@/components/ui/button";
 import { X, UploadCloud, Film, CalendarDays, FileVideo } from "lucide-react";
 import { toast, Toaster } from "sonner";
 
@@ -29,7 +29,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
   // Use external isOpen if provided, otherwise fall back to internal state
   const isOpen = isOpenProp !== undefined ? isOpenProp : internalOpen;
 
-  const MAX_FILE_SIZE = 1024 * 1024 * 1024; // 1GB
+  const MAX_FILE_SIZE = 1024 * 1024 * 1024 * 2; // 2GB
 
   // Detect mobile screen
   useEffect(() => {
@@ -50,7 +50,7 @@ const FileUploader: React.FC<FileUploaderProps> = ({
     rejectedFiles.forEach(({ file, errors }) => {
       errors.forEach((e) => {
         if (e.code === "file-too-large")
-          toast.error(`${file.name}: Exceeds 1GB limit`);
+          toast.error(`${file.name}: Exceeds 2GB limit`);
         if (e.code === "file-invalid-type")
           toast.error(`${file.name}: Not a supported video format`);
       });

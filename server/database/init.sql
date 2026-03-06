@@ -5,7 +5,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- USERS TABLE
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS users (
-    user_id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID PRIMARY KEY DEFAULT uuid_generate_v4 (),
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL
 );
@@ -13,13 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
 ---------------------------------------------------------
 -- PROFILE TABLE
 ---------------------------------------------------------
-CREATE TABLE IF NOT EXISTS profile(
+CREATE TABLE IF NOT EXISTS profile (
     profile_id SERIAL PRIMARY KEY,
-    user_id UUID UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
-    
+    user_id UUID UNIQUE REFERENCES users (user_id) ON DELETE CASCADE,
     first_name VARCHAR(100),
     last_name VARCHAR(100),
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -29,7 +27,7 @@ CREATE TABLE IF NOT EXISTS profile(
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS files (
     id SERIAL PRIMARY KEY,
-    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users (user_id) ON DELETE CASCADE,
     filename VARCHAR(255) NOT NULL,
     original_name VARCHAR(255) NOT NULL,
     path VARCHAR(500) NOT NULL,
@@ -40,7 +38,8 @@ CREATE TABLE IF NOT EXISTS files (
     fps FLOAT,
     duration FLOAT,
     total_frames INT,
-
+    title VARCHAR(255),
+    footage_date DATE,
     uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -49,7 +48,7 @@ CREATE TABLE IF NOT EXISTS files (
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS frames (
     frame_id SERIAL PRIMARY KEY,
-    file_id INT REFERENCES files(id) ON DELETE CASCADE,
+    file_id INT REFERENCES files (id) ON DELETE CASCADE,
     frame_number INT NOT NULL,
     image_path VARCHAR(500) NOT NULL,
     width INT,
@@ -73,14 +72,14 @@ CREATE TABLE IF NOT EXISTS annotations (
     frame_id INT REFERENCES frames(frame_id) ON DELETE CASCADE,
     class_id INT REFERENCES label_classes(class_id) ON DELETE SET NULL,
 
-    -- YOLO-normalized bbox values
-    x_center FLOAT NOT NULL,
-    y_center FLOAT NOT NULL,
-    width FLOAT NOT NULL,
-    height FLOAT NOT NULL,
+-- YOLO-normalized bbox values
+x_center FLOAT NOT NULL,
+y_center FLOAT NOT NULL,
+width FLOAT NOT NULL,
+height FLOAT NOT NULL,
 
-    -- pixel bounding box (optional)
-    x_min INT,
+-- pixel bounding box (optional)
+x_min INT,
     y_min INT,
     x_max INT,
     y_max INT,
@@ -91,8 +90,9 @@ CREATE TABLE IF NOT EXISTS annotations (
 ---------------------------------------------------------
 -- INSERT DEFAULT LABEL CLASSES
 ---------------------------------------------------------
-INSERT INTO label_classes (class_name) VALUES
-    ('ball'),
+INSERT INTO
+    label_classes (class_name)
+VALUES ('ball'),
     ('close_player'),
     ('far_player'),
     ('left_player'),
@@ -102,24 +102,46 @@ ON CONFLICT (class_name) DO NOTHING;
 ---------------------------------------------------------
 -- INSERT EXAMPLE USER
 ---------------------------------------------------------
-INSERT INTO users (email, password_hash)
-VALUES ('leihl@email.com',
-        '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du') --- 123
+INSERT INTO
+    users (email, password_hash)
+VALUES (
+        'leihl@email.com',
+        '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du'
+    ) --- 123
 ON CONFLICT DO NOTHING;
 
-INSERT INTO profile (user_id, first_name, last_name, created_at, updated_at)
+INSERT INTO
+    profile (
+        user_id,
+        first_name,
+        last_name,
+        created_at,
+        updated_at
+    )
 SELECT user_id, 'Leihl', 'Z', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM users
-WHERE email = 'leihl@email.com'
+WHERE
+    email = 'leihl@email.com'
 ON CONFLICT (user_id) DO NOTHING;
 
-INSERT INTO users (email, password_hash)
-VALUES ('admin@email.com',
-        '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du') --- 123
+INSERT INTO
+    users (email, password_hash)
+VALUES (
+        'admin@email.com',
+        '$2b$10$rmHwvV23/JsZIaUaDKol6ecCCwwZuzNhNdneSpz/yqg8mXxRQz2Du'
+    ) --- 123
 ON CONFLICT DO NOTHING;
 
-INSERT INTO profile (user_id, first_name, last_name, created_at, updated_at)
+INSERT INTO
+    profile (
+        user_id,
+        first_name,
+        last_name,
+        created_at,
+        updated_at
+    )
 SELECT user_id, 'Admin', 'User', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 FROM users
-WHERE email = 'admin@email.com'
+WHERE
+    email = 'admin@email.com'
 ON CONFLICT (user_id) DO NOTHING;

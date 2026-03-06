@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { navItems } from "@/constants";
-import FileUploader from "./FileUploader";
+import FileUploader from "@/components/features/FileUploader";
 
 const MobileNavigation = () => {
     const [isOpen, setIsOpen] = useState(false);

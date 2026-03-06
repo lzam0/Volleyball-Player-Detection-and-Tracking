@@ -1,7 +1,7 @@
 "use client"
 
 import React from 'react'
-import Analyse from "@/components/Analyse";
+import Analyse from "@/components/features/Analyse";
 
 const AnalysePage = () => {
     return <Analyse />;

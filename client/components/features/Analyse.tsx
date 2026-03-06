@@ -27,8 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import StepBadge from "./StepBadge";
-import StepDivider from "./StepDivider";
+import StepBadge from "@/components/shared/StepBadge";
+import StepDivider from "@/components/shared/StepDivider";
 import ClipCard from "./ClipCard";
 import Annotate from "./Annotate";
 

@@ -1,7 +1,7 @@
 import React from 'react'
-import Sidebar from '@/components/Sidebar'
-import MobileNavigation from '@/components/MobileNavigation'
-import Header from '@/components/Header'
+import Sidebar from '@/components/shared/Sidebar'
+import MobileNavigation from '@/components/shared/MobileNavigation'
+import Header from '@/components/shared/Header'
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
   return (
