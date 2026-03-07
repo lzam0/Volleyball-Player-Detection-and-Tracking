@@ -13,11 +13,13 @@ CREATE TABLE IF NOT EXISTS users (
 ---------------------------------------------------------
 -- PROFILE TABLE
 ---------------------------------------------------------
-CREATE TABLE IF NOT EXISTS profile (
+CREATE TABLE IF NOT EXISTS profile(
     profile_id SERIAL PRIMARY KEY,
-    user_id UUID UNIQUE REFERENCES users (user_id) ON DELETE CASCADE,
+    user_id UUID UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
+    
     first_name VARCHAR(100),
     last_name VARCHAR(100),
+
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -44,11 +46,24 @@ CREATE TABLE IF NOT EXISTS files (
 );
 
 ---------------------------------------------------------
+-- FILE ASSETS TABLE (generated files per video)
+---------------------------------------------------------
+CREATE TABLE IF NOT EXISTS file_assets (
+    asset_id SERIAL PRIMARY KEY,
+    file_id INT REFERENCES files(id) ON DELETE CASCADE,
+    court_points_csv VARCHAR(500),
+    homography_matrix VARCHAR(500),
+    output_video VARCHAR(500),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+---------------------------------------------------------
 -- FRAMES TABLE (individual frames extracted from videos)
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS frames (
     frame_id SERIAL PRIMARY KEY,
-    file_id INT REFERENCES files (id) ON DELETE CASCADE,
+    file_id INT REFERENCES files(id) ON DELETE CASCADE,
     frame_number INT NOT NULL,
     image_path VARCHAR(500) NOT NULL,
     width INT,
@@ -57,47 +72,18 @@ CREATE TABLE IF NOT EXISTS frames (
 );
 
 ---------------------------------------------------------
--- LABEL CLASSES TABLE (YOLO classes)
+-- COURT POINTS TABLE (key positions annotated on video)
 ---------------------------------------------------------
-CREATE TABLE IF NOT EXISTS label_classes (
-    class_id SERIAL PRIMARY KEY,
-    class_name VARCHAR(100) UNIQUE NOT NULL
-);
-
----------------------------------------------------------
--- ANNOTATIONS TABLE (bounding boxes)
----------------------------------------------------------
-CREATE TABLE IF NOT EXISTS annotations (
-    annotation_id SERIAL PRIMARY KEY,
-    frame_id INT REFERENCES frames(frame_id) ON DELETE CASCADE,
-    class_id INT REFERENCES label_classes(class_id) ON DELETE SET NULL,
-
--- YOLO-normalized bbox values
-x_center FLOAT NOT NULL,
-y_center FLOAT NOT NULL,
-width FLOAT NOT NULL,
-height FLOAT NOT NULL,
-
--- pixel bounding box (optional)
-x_min INT,
-    y_min INT,
-    x_max INT,
-    y_max INT,
-
+CREATE TABLE IF NOT EXISTS court_points (
+    point_id SERIAL PRIMARY KEY,
+    file_id INT REFERENCES files(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    point_index INT NOT NULL,
+    x FLOAT NOT NULL,
+    y FLOAT NOT NULL,
+    description VARCHAR(255),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
----------------------------------------------------------
--- INSERT DEFAULT LABEL CLASSES
----------------------------------------------------------
-INSERT INTO
-    label_classes (class_name)
-VALUES ('ball'),
-    ('close_player'),
-    ('far_player'),
-    ('left_player'),
-    ('right_player')
-ON CONFLICT (class_name) DO NOTHING;
 
 ---------------------------------------------------------
 -- INSERT EXAMPLE USER
@@ -145,3 +131,6 @@ FROM users
 WHERE
     email = 'admin@email.com'
 ON CONFLICT (user_id) DO NOTHING;
+
+---
+
