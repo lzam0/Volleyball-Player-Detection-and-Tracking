@@ -25,6 +25,7 @@ class FileModel {
         return result.rows;
     }
 
+    // Insert file
     static async insertFile({
         user_id = null,
         filename,
@@ -67,6 +68,67 @@ class FileModel {
         return result.rows[0];
     }
 
+    // Upsert file assets
+    // This is used to update the file assets - court points, homography matrix, output video
+    static async upsertFileAsset(fileId, { courtPointsCsv = null, homographyMatrix = null, outputVideo = null }) {
+        // Check if an asset already exists
+        const existingQuery = 'SELECT * FROM file_assets WHERE file_id = $1';
+        const existing = await pool.query(existingQuery, [fileId]);
+
+        if (existing.rows.length) {
+            // Update existing asset
+            const updateQuery = `
+                UPDATE file_assets
+                SET court_points_csv = COALESCE($1, court_points_csv),
+                    homography_matrix = COALESCE($2, homography_matrix),
+                    output_video = COALESCE($3, output_video),
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE file_id = $4
+                RETURNING *;
+            `;
+            const values = [courtPointsCsv, homographyMatrix, outputVideo, fileId];
+            const result = await pool.query(updateQuery, values);
+            return result.rows[0];
+        } else {
+            // Insert new asset
+            const insertQuery = `
+                INSERT INTO file_assets (file_id, court_points_csv, homography_matrix, output_video)
+                VALUES ($1, $2, $3, $4)
+                RETURNING *;
+            `;
+            const values = [fileId, courtPointsCsv, homographyMatrix, outputVideo];
+            const result = await pool.query(insertQuery, values);
+            return result.rows[0];
+        }
+    }
+
+    // Get file asset
+    // This is used to get the file asset - court points, homography matrix, output video
+    static async getFileAsset(fileId) {
+        const query = `SELECT * FROM file_assets WHERE file_id = $1`;
+        const result = await pool.query(query, [fileId]);
+        return result.rows[0]; // returns the asset object or undefined
+    }
+
+    // Delete file asset
+    // Delete existing points for this file first (re-annotating replaces it)
+    static async deleteFileAsset(fileId) {
+        const deleteQuery = `DELETE FROM court_points WHERE file_id = $1`;
+        const result = await pool.query(deleteQuery, [fileId]);
+        return result.rows[0];
+    }
+
+    // Insert annotated court points to database
+    static async insertAnnotatedPoints(fileId, points) {
+        const insertQuery = `
+            INSERT INTO court_points (file_id, points)
+            VALUES ($1, $2)
+            RETURNING *;
+        `;
+        const values = [fileId, points];
+        const result = await pool.query(insertQuery, values);
+        return result.rows[0];
+    }
 
 }
 
