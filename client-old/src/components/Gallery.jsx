@@ -7,7 +7,7 @@ import "../styles/Files.css";
 export default function Gallery({ refreshFlag }) {
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const navigate = useNavigate(); 
+  const navigate = useNavigate();
 
   // Fetch files from the server whenever refreshFlag changes
   useEffect(() => {
@@ -15,8 +15,8 @@ export default function Gallery({ refreshFlag }) {
       setLoading(true); // indicate loading state
       try {
         // GET request to fetch all uploaded files
-        const res = await axios.get("http://localhost:5000/upload");
-        
+        const res = await axios.get(`${process.env.NEXT_PUBLIC_API_URL}upload`);
+
         // update state with files
         setFiles(res.data);
       } catch (err) {
@@ -45,12 +45,13 @@ export default function Gallery({ refreshFlag }) {
           <div className="file-media">
             {file.mime_type.startsWith("image/") ? (
               <img
-                src={`http://localhost:5000/${file.path}`}
+                src={`${process.env.NEXT_PUBLIC_API_URL}${file.path}`}
+
                 alt={file.original_name}
               />
             ) : (
               <video
-                src={`http://localhost:5000/${file.path}`}
+                src={`${process.env.NEXT_PUBLIC_API_URL}${file.path}`}
                 controls
               />
             )}
@@ -66,23 +67,23 @@ export default function Gallery({ refreshFlag }) {
 
             {/* Line 2 - Resolution | FPS | Duration | Total Frames */}
             <div className="info-line">
-              <p><strong>Resolution:</strong> 
-              {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}
+              <p><strong>Resolution:</strong>
+                {file.width && file.height ? `${file.width} x ${file.height}` : "N/A"}
               </p>
 
               {file.mime_type.startsWith("video/") && (
                 <>
                   <p><strong>FPS:</strong> {file.fps ? file.fps.toFixed(2) : "N/A"}</p>
-                  <p><strong>Duration:</strong> 
+                  <p><strong>Duration:</strong>
                     {file.duration ? `${file.duration.toFixed(2)} seconds` : "N/A"}
                   </p>
-                  <p><strong>Total Frames:</strong> 
+                  <p><strong>Total Frames:</strong>
                     {file.total_frames ?? "N/A"}
                   </p>
                 </>
               )}
             </div>
-            
+
             {/* Line 3 */}
             <div className="info-line">
               <button
@@ -91,7 +92,7 @@ export default function Gallery({ refreshFlag }) {
                   try {
                     // Call backend to split frames, sending credentials
                     const res = await axios.post(
-                      `http://localhost:5000/video/split/${file.id}`,
+                      `${process.env.NEXT_PUBLIC_API_URL}video/split/${file.id}`,
                       {},
                       { withCredentials: true }
                     );
