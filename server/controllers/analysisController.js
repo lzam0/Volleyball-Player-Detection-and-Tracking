@@ -61,6 +61,10 @@ async function runAnalysis(req, res) {
                 });
             }
 
+            console.log("Output video path being saved:", outputVideoPath);  // ADD THIS
+            console.log("Does file exist?", fs.existsSync(outputVideoPath)); // ADD THIS
+
+
             try {
                 // Save the output video path using upsert func
                 const asset = await FileModel.upsertFileAsset(fileId, { outputVideo: outputVideoPath });

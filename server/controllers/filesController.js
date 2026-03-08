@@ -6,6 +6,44 @@ const FileModel = require('../models/fileModel');
 
 class FilesController {
 
+  // request to delete current file
+  static async deleteFile(req, res) {
+    // Get file id from request
+    const { id } = req.params;
+    try {
+      // Get file from database
+      const file = await FileModel.getFileById(id);
+
+      // Check file in DB
+      if (!file)
+        return res.status(404).json({ error: "File not found" });
+
+      // Absolute path to file in storage
+      // file.path stores the path relative to the server root
+      const absoluteFilePath = path.resolve(__dirname, '..', file.path);
+      const absoluteFolderPath = path.dirname(absoluteFilePath);
+
+      // Delete from database
+      const result = await FileModel.deleteFile(id);
+
+      // Delete the file and its parent folder from storage
+      try {
+        if (fs.existsSync(absoluteFolderPath)) {
+          fs.rmSync(absoluteFolderPath, { recursive: true, force: true });
+          console.log(`Folder and file deleted from storage: ${absoluteFolderPath}`);
+        }
+      } catch (err) {
+        console.error("Error deleting physical files:", err);
+      }
+
+      res.json({ message: "File deleted successfully", result });
+    } catch (err) {
+      // Error Message
+      console.error("Error deleting file:", err);
+      res.status(500).json({ error: "Server error deleting file" });
+    }
+  }
+
   // GET /files — fetch all
   static async getAllFiles(req, res) {
     try {
@@ -46,67 +84,67 @@ class FilesController {
 
   // YOLO ANALYSIS
   static async analyseFileById(req, res) {
-  const { id } = req.params;
+    const { id } = req.params;
 
-  try {
-    const file = await FileModel.getFileById(id);
-    if (!file)
-      return res.status(404).json({ error: "File not found" });
+    try {
+      const file = await FileModel.getFileById(id);
+      if (!file)
+        return res.status(404).json({ error: "File not found" });
 
-    // Absolute path to file in storage
-    const filePath = path.join(__dirname, '..', 'storage', path.basename(file.path));
+      // Absolute path to file in storage
+      const filePath = path.join(__dirname, '..', 'storage', path.basename(file.path));
 
-    // Path to Python YOLO script
-    const pythonScript = path.join(__dirname, '..', 'python', 'detect_image.py');
+      // Path to Python YOLO script
+      const pythonScript = path.join(__dirname, '..', 'python', 'detect_image.py');
 
-    const python = spawn('python', [pythonScript, filePath]);
+      const python = spawn('python', [pythonScript, filePath]);
 
-    let stdoutData = '';
-    let stderrData = '';
+      let stdoutData = '';
+      let stderrData = '';
 
-    python.stdout.on('data', (data) => stdoutData += data.toString());
-    python.stderr.on('data', (data) => stderrData += data.toString());
+      python.stdout.on('data', (data) => stdoutData += data.toString());
+      python.stderr.on('data', (data) => stderrData += data.toString());
 
-    python.on('close', (code) => {
-      if (code !== 0) {
-        console.log("Python exited with code", code);
-        console.log("stdout:", stdoutData);
-        console.log("stderr:", stderrData);
-        return res.status(500).json({ error: "YOLO analysis failed", details: stderrData });
-      }
+      python.on('close', (code) => {
+        if (code !== 0) {
+          console.log("Python exited with code", code);
+          console.log("stdout:", stdoutData);
+          console.log("stderr:", stderrData);
+          return res.status(500).json({ error: "YOLO analysis failed", details: stderrData });
+        }
 
-      // Determine YOLO results folder
-      const outputFolder = path.join(
-        __dirname, '..', 'results', path.parse(file.filename).name
-      );
+        // Determine YOLO results folder
+        const outputFolder = path.join(
+          __dirname, '..', 'results', path.parse(file.filename).name
+        );
 
-      const fs = require('fs');
-      if (!fs.existsSync(outputFolder))
-        return res.status(500).json({ error: "YOLO output folder not found" });
+        const fs = require('fs');
+        if (!fs.existsSync(outputFolder))
+          return res.status(500).json({ error: "YOLO output folder not found" });
 
-      // Find the first image file in the folder
-      const images = fs.readdirSync(outputFolder).filter(f => /\.(png|jpe?g)$/i.test(f));
-      if (!images.length)
-        return res.status(500).json({ error: "No annotated images found in YOLO output" });
+        // Find the first image file in the folder
+        const images = fs.readdirSync(outputFolder).filter(f => /\.(png|jpe?g)$/i.test(f));
+        if (!images.length)
+          return res.status(500).json({ error: "No annotated images found in YOLO output" });
 
-      // Full path to annotated file
-      const annotatedFile = path.join(outputFolder, images[0]);
+        // Full path to annotated file
+        const annotatedFile = path.join(outputFolder, images[0]);
 
-      // Relative web path for client access
-      const relativeWebPath = path.relative(path.join(__dirname, '..'), annotatedFile).replace(/\\/g, '/');
+        // Relative web path for client access
+        const relativeWebPath = path.relative(path.join(__dirname, '..'), annotatedFile).replace(/\\/g, '/');
 
-      // Send back file info and annotated image path
-      return res.json({
-        file: file,
-        annotatedPath: relativeWebPath
+        // Send back file info and annotated image path
+        return res.json({
+          file: file,
+          annotatedPath: relativeWebPath
+        });
       });
-    });
 
-  } catch (err) {
-    console.error("Error analysing file:", err);
-    res.status(500).json({ error: "Server error analysing file" });
+    } catch (err) {
+      console.error("Error analysing file:", err);
+      res.status(500).json({ error: "Server error analysing file" });
+    }
   }
-}
 
 }
 

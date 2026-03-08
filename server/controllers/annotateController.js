@@ -1,94 +1,130 @@
-// Run image segmenation on a given image (what ever image is currently active inside of the annotate page)
-
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const FileModel = require("../models/fileModel");
 
 class AnnotateController {
+  // Fetch a random frame from the video
+  async getRandomFrame(req, res) {
+    try {
+      // Get request body
+      const { fileId } = req.params;
+
+      // Get video directory
+      const videoDir = path.join(__dirname, '..', 'storage', fileId);
+
+      // Get video files
+      const videoFiles = fs.readdirSync(videoDir).filter(f => f.endsWith('.mp4'));
+
+      // If no video files found, return error
+      if (videoFiles.length === 0) return res.status(404).json({ error: "No video found" });
+
+      // Get video path
+      const videoPath = path.join(videoDir, videoFiles[0]);
+
+      // Pick a random frame number
+      const tempFramePath = path.join(videoDir, 'temp_frame.jpg');
+      const { spawnSync } = require('child_process');
+
+      // Use ffmpeg to extract a random frame
+      // First get video duration/frames (optional) or just pick 1 frame randomly
+      spawnSync('ffmpeg', ['-i', videoPath, '-vf', 'select=eq(n\,0)', '-vframes', '1', tempFramePath]);
+
+      // Respond with the relative path for the frontend
+      const relativePath = path.relative(path.join(__dirname, '..'), tempFramePath).replace(/\\/g, '/');
+      res.json({ framePath: `/${relativePath}` });
+
+    } catch (err) {
+      // Error Message
+      console.error(err);
+      res.status(500).json({ error: "Failed to fetch random frame" });
+    }
+  }
+
   // Save point annotation
   async annotatePoint(req, res) {
     try {
-      const { x, y, framePath, type, objectClass} = req.body;
+      // Get request body
+      const { x, y, framePath, type, objectClass } = req.body;
 
-      console.log("Annotate point:", x, y, framePath, type, objectClass);
-
+      // Validate request body
       if (!framePath) return res.status(400).json({ error: "No framePath provided." });
 
+      // Get full frame path
       const fullFramePath = path.join(__dirname, '..', framePath);
 
+      // Get annotations file path
       const annotationsFile = path.join(
         path.dirname(fullFramePath),
         path.basename(fullFramePath, path.extname(fullFramePath)) + '_annotations.json'
       );
 
+      // Get annotations file
       let annotations = [];
+
+      // If annotations file exists, read it
       if (fs.existsSync(annotationsFile)) {
         const data = fs.readFileSync(annotationsFile, 'utf-8');
         annotations = JSON.parse(data);
       }
 
-      // Add new annotation point
+      // Add new annotation
       annotations.push({ x, y, type, objectClass, framePath, timestamp: new Date().toISOString() });
 
+      // Write annotations file
       fs.writeFileSync(annotationsFile, JSON.stringify(annotations, null, 2));
 
+      // Success Message
       res.json({ success: true, message: "Point annotation saved.", totalPoints: annotations.length });
     } catch (err) {
+      // Error Message
       console.error(err);
       res.status(500).json({ error: "Failed to save annotation point." });
     }
   }
 
-  // Process frame via Python script
-  async postFrame(req, res) {
+  // Transform the points from the clicked image to the database
+  async exportCourtPoints(req, res) {
     try {
-      const { framePath, points } = req.body; // <-- accept points array
+      // Get request body
+      let { fileId, userId, points } = req.body;
 
-      if (!framePath) return res.status(400).json({ error: "No framePath provided" });
+      // Validate request body
+      if (!fileId || !userId || !points) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
 
-      const frameAbsolutePath = path.join(__dirname, "..", framePath);
-      const processedDir = path.join(path.dirname(frameAbsolutePath), "../processed");
-      const outputPath = path.join(processedDir, path.basename(frameAbsolutePath));
+      // Validate points
+      if (!Array.isArray(points) || points.length !== 10) {
+        return res.status(400).json({ error: "Exactly 10 points are required" });
+      }
 
-      // Ensure processed folder exists
-      if (!fs.existsSync(processedDir)) fs.mkdirSync(processedDir, { recursive: true });
+      // Get file
+      const file = await FileModel.getFileById(fileId);
+      if (!file) return res.status(404).json({ error: "File not found" });
 
-      // Path to the Python script
-      const pythonScript = path.join(__dirname, '..', 'python', 'annotate.py');
+      // Delete existing points for this file first (so re-annotating replaces them)
+      await FileModel.deleteCourtPoints(fileId);
 
-      // Serialize points array as JSON string
-      const pointsArg = JSON.stringify(points || []);
+      // Insert all 10 points into the database
+      for (let i = 0; i < points.length; i++) {
+        // Get point data
+        const { x, y, description } = points[i];
+        // Insert point into the database
+        await FileModel.insertCourtPoints(fileId, userId, i + 1, x, y, description);
+      }
 
-      const pythonProcess = spawn("python", [
-        pythonScript,
-        "--input", frameAbsolutePath,
-        "--output", outputPath,
-        "--points", pointsArg // <-- pass all points to Python
-      ]);
-
-      pythonProcess.stdout.on("data", (data) => {
-        console.log(`Python stdout: ${data}`);
-      });
-
-      pythonProcess.stderr.on("data", (data) => {
-        console.error(`Python stderr: ${data}`);
-      });
-
-      pythonProcess.on("close", (code) => {
-        if (code === 0) {
-          const relativePath = path.relative(path.join(__dirname, ".."), outputPath).replace(/\\/g, "/");
-          res.json({ success: true, processedImagePath: relativePath });
-        } else {
-          res.status(500).json({ error: "Python script failed" });
-        }
+      // Success Message
+      return res.status(200).json({
+        message: "Court points saved successfully"
       });
 
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ error: "Failed to process frame." });
+      // Error Message
+      console.error("Error saving court points:", err);
+      return res.status(500).json({ error: "Failed to save court points" });
     }
   }
-
-}
+};
 
 module.exports = new AnnotateController();

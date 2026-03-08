@@ -14,6 +14,8 @@ export const metadata: Metadata = {
   description: "Every Move, In Focus",
 };
 
+import { Toaster } from "@/components/ui/sonner";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -23,8 +25,9 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${poppins.variable} font-poppins antialiased`}>
         {/* Protected Routes */}
-        <AuthProvider> 
+        <AuthProvider>
           {children}
+          <Toaster position="bottom-right" richColors />
         </AuthProvider>
       </body>
     </html>

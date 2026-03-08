@@ -1,6 +1,13 @@
 const pool = require('../controllers/dbController');
 
 class FileModel {
+    // Delete file and its assets
+    static async deleteFile(id) {
+        const query = `DELETE FROM files WHERE id = $1 RETURNING *;`
+        const result = await pool.query(query, [id]);
+        return result.rows[0];
+    }
+
     // Get all files in the database
     static async getAllFiles() {
         const query = 'SELECT * FROM files ORDER BY uploaded_at DESC'
@@ -91,13 +98,13 @@ class FileModel {
             return result.rows[0];
         } else {
             // Insert new asset
-            const insertQuery = `
+            const query = `
                 INSERT INTO file_assets (file_id, court_points_csv, homography_matrix, output_video)
                 VALUES ($1, $2, $3, $4)
                 RETURNING *;
             `;
             const values = [fileId, courtPointsCsv, homographyMatrix, outputVideo];
-            const result = await pool.query(insertQuery, values);
+            const result = await pool.query(query, values);
             return result.rows[0];
         }
     }
@@ -120,13 +127,13 @@ class FileModel {
 
     // Insert annotated court points to database
     static async insertAnnotatedPoints(fileId, points) {
-        const insertQuery = `
+        const query = `
             INSERT INTO court_points (file_id, points)
             VALUES ($1, $2)
             RETURNING *;
         `;
         const values = [fileId, points];
-        const result = await pool.query(insertQuery, values);
+        const result = await pool.query(query, values);
         return result.rows[0];
     }
 

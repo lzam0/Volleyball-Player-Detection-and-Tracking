@@ -5,7 +5,10 @@ const FileModel = require("../models/fileModel");
 
 // Helper: get video duration in seconds using ffprobe
 function getVideoDuration(videoPath) {
+    // Return a promise that resolves with the video duration
     return new Promise((resolve, reject) => {
+
+        // Use ffprobe to get the video duration
         const ffprobe = spawn("ffprobe", [
             "-v", "error",
             "-show_entries", "format=duration",
@@ -13,15 +16,19 @@ function getVideoDuration(videoPath) {
             videoPath
         ]);
 
+        // Collect video duration
         let data = "";
         ffprobe.stdout.on("data", chunk => data += chunk);
 
+        // Resolve the promise with the video duration
         ffprobe.on("close", () => {
             const duration = parseFloat(data);
             if (isNaN(duration)) reject(new Error("Failed to get video duration"));
             else resolve(duration);
         });
 
+        // Reject the promise if ffprobe fails
+        // Error Message
         ffprobe.on("error", reject);
     });
 }
@@ -29,6 +36,7 @@ function getVideoDuration(videoPath) {
 // Controller function to extract a random frame (in-memory, no file saving)
 async function getRandomFrame(req, res) {
     try {
+        // Get request body
         const fileId = req.params.fileId;
         console.log("Processing fileId:", fileId);
 
@@ -36,6 +44,7 @@ async function getRandomFrame(req, res) {
         const file = await FileModel.getFileById(fileId);
         console.log("Fetched file:", file);
 
+        // DB validation check on file
         if (!file) {
             console.error("File not found in database with ID:", fileId);
             return res.status(404).json({ error: "File not found in database." });
@@ -46,6 +55,7 @@ async function getRandomFrame(req, res) {
         console.log("Video Path:", videoPath);
         console.log("Video exists?", fs.existsSync(videoPath));
 
+        // File system validation check on video
         if (!fs.existsSync(videoPath)) {
             console.error("VIDEO NOT FOUND at:", videoPath);
             return res.status(404).json({ error: "Video file not found on disk." });

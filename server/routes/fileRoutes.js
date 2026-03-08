@@ -14,6 +14,9 @@ router.post(
   UploadController.saveFileMetadata // Save metadata to database
 );
 
+// Delete file
+router.delete('/:id', authenticateToken, FilesController.deleteFile);
+
 // Fetch all files
 router.get('/', FilesController.getAllFiles);
 
@@ -23,7 +26,6 @@ router.get('/user/:userId', FilesController.getFilesByUserId);
 // Fetch a single file by ID
 router.get('/:id', FilesController.getFileById);
 
-/// not important
 // New route for YOLO analysis
 router.get('/analyse/:id', FilesController.analyseFileById);
 

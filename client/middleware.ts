@@ -11,6 +11,11 @@ export function middleware(request: NextRequest) {
   const publicRoutes = ['/sign-in', '/sign-up']
   const isPublicRoute = publicRoutes.some(route => pathname.startsWith(route))
 
+  // Skip middleware for API and upload routes
+  if (pathname.startsWith('/api') || pathname.startsWith('/upload')) {
+    return NextResponse.next()
+  }
+
   // If user is not authenticated and trying to access protected route
   if (!token && !isPublicRoute) {
     return NextResponse.redirect(new URL('/sign-in', request.url))

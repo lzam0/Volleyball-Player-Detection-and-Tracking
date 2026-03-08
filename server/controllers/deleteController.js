@@ -1,1 +1,0 @@
-// Delete files from storage and database

@@ -6,6 +6,9 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
+const PORT = process.env.PORT;
+const FRONTEND_URL = process.env.FRONTEND_URL;
+
 // Routes
 const authRoutes = require("./routes/auth");
 const fileRoutes = require('./routes/fileRoutes');
@@ -18,8 +21,8 @@ const app = express();
 
 // Middleware front end communication
 app.use(cors({
-  origin: "http://localhost:3000",
-  methods: ["GET", "POST"],
+  origin: `${FRONTEND_URL}`,
+  methods: ["GET", "POST", "DELETE"],
   credentials: true
 }));
 
@@ -41,4 +44,4 @@ app.use("/api/files", frameRoutes);
 app.use("/api", annotationRoutes);
 
 // Start Server
-app.listen(5000, () => console.log(`🛰️ Server running on port ${process.env.PORT || 5000} 🛰️`));
+app.listen(PORT, () => console.log(`🛰️ Server running on port ${PORT} 🛰️`));

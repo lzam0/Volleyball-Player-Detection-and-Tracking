@@ -5,7 +5,7 @@ import { useDropzone, FileRejection } from "react-dropzone";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { X, UploadCloud, Film, CalendarDays, FileVideo } from "lucide-react";
-import { toast, Toaster } from "sonner";
+import { toast } from "sonner";
 
 interface FileUploaderProps {
   className?: string;
@@ -115,6 +115,11 @@ const FileUploader: React.FC<FileUploaderProps> = ({
 
       toast.success(`Uploaded ${files.length} file(s) successfully`);
       handleClose();
+
+      // Refresh the page to show new files in gallery
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     } catch (err) {
       console.error("Upload error:", err);
       toast.error("Upload failed. Please try again.");
@@ -125,8 +130,6 @@ const FileUploader: React.FC<FileUploaderProps> = ({
 
   return (
     <>
-      <Toaster position="bottom-right" richColors />
-
       {/* Trigger button — only rendered when used standalone (desktop) */}
       {isOpenProp === undefined && (
         <Button

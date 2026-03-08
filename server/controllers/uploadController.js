@@ -61,7 +61,7 @@ const upload = multer({
         }
     },
     limits: {
-        fileSize: 10 * 1024 * 1024 * 1024 * 1024 // 10 GB file size limit (video footage can be quite large)
+        fileSize: 2 * 1024 * 1024 * 1024 // 2 GB file size limit (video footage can be quite large)
     }
 });
 
