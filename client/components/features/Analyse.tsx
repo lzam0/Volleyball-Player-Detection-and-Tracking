@@ -33,10 +33,13 @@ const AnalysePage = () => {
   useEffect(() => {
     const fetchFiles = async () => {
       try {
+        // API Request
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
           credentials: "include",
         });
 
+        // Error Message
+        // To Do Use toast notification
         if (!res.ok) throw new Error("Failed to fetch files");
 
         const data = await res.json();
@@ -46,9 +49,12 @@ const AnalysePage = () => {
         if (data.length > 0) {
           setSelectedClip(data[0]);
         }
+        // Reset states
         setCourtPointsDone(false);
         setSelectedModel("");
       } catch (err) {
+        // Error Message
+        // To Do Use toast notification
         console.error("Error fetching gallery files:", err);
       } finally {
         setLoading(false);
@@ -64,6 +70,7 @@ const AnalysePage = () => {
     setSelectedModel("");
   };
 
+  // Run analysis
   const handleRun = async () => {
     try {
       setIsRunning(true);
@@ -72,6 +79,7 @@ const AnalysePage = () => {
 
       console.log("Analysis Started");
 
+      // API Request
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}analyse`,
         {
@@ -84,16 +92,21 @@ const AnalysePage = () => {
         }
       );
 
+      // Error Message
+      // To Do Use toast notification
       if (!response.ok) {
         throw new Error("Analysis request failed");
       }
     } catch (err) {
+      // Error Message
+      // To Do Use toast notification
       console.error("Error analysing clip:", err);
     } finally {
       setIsRunning(false);
     }
   };
 
+  // Homography 
   const handleHomography = async () => {
     if (!selectedClip) return;
     try {
@@ -114,29 +127,36 @@ const AnalysePage = () => {
 
       setCourtPointsDone(true);
     } catch (err) {
+      // Error Message
+      // To Do Use toast notification
       console.error("Error computing homography:", err);
     }
   };
 
   const exportCourtPoints = async (points: any[]) => {
+    // Error Message
+    // To Do Use toast notification
     if (!selectedClip || !currentUser) {
       alert("Please ensure you are logged in and a clip is selected.");
       return;
     }
 
     try {
+      // Map points to the correct format
       const actualPoints = points.map((p) => ({
         x: p.x,
         y: p.y,
         description: p.description,
       }));
 
+      // Payload for the API request
       const payload = {
         fileId: selectedClip.id,
         userId: currentUser.user_id,
         points: actualPoints,
       };
 
+      // API request
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}api/export-court-points`,
         {
@@ -146,6 +166,8 @@ const AnalysePage = () => {
         }
       );
 
+      // Error Message
+      // To Do Use toast notification
       if (!response.ok) {
         const errorText = await response.text();
         console.error("Server error:", response.status, errorText);
@@ -155,6 +177,8 @@ const AnalysePage = () => {
 
       await handleHomography();
     } catch (err) {
+      // Error Message
+      // To Do Use toast notification
       console.error("Export failed:", err);
       alert("Failed to export CSV. Check server logs.");
     }

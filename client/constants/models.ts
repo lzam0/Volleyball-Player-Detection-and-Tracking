@@ -4,3 +4,5 @@ export const MODELS = [
     { value: "yolov11n", label: "YOLOv11 Nano", description: "Balanced, lower accuracy" },
     { value: "yolov11s", label: "YOLOv11 Small", description: "Best accuracy, slower" },
 ];
+
+// TODO: Add more models - ONNX Model
