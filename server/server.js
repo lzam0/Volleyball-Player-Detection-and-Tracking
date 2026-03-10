@@ -44,7 +44,7 @@ app.use("/upload", fileRoutes);
 app.use("/video", videoRoutes);
 app.use("/api/files", frameRoutes);
 app.use("/api", annotationRoutes);
-app.use("/api", analysisRoutes);
+app.use("/analyse", analysisRoutes);
 app.use("/api/homography", homographyRoutes);
 
 // Start Server

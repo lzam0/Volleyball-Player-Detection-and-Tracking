@@ -4,7 +4,7 @@ import { createContext, useState, useEffect, useContext, ReactNode } from "react
 import { useRouter } from "next/navigation";
 
 interface User {
-  id: string;
+  user_id: string;
   email: string;
   fullName: string;
   first_name: string;

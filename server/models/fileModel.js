@@ -8,6 +8,25 @@ class FileModel {
         return result.rows[0];
     }
 
+    // Delete Court Points
+    static async deleteCourtPoints(fileId) {
+        const query = `DELETE FROM court_points WHERE file_id = $1 RETURNING *;`
+        const result = await pool.query(query, [fileId]);
+        return result.rows[0];
+    }
+
+    // Insert Court Points into Database
+    static async insertCourtPoints(fileId, userId, pointNumber, x, y, description) {
+        const query = `
+            INSERT INTO court_points (file_id, user_id, point_index, x, y, description)
+            VALUES ($1, $2, $3, $4, $5, $6)
+            RETURNING *;
+        `;
+        const values = [fileId, userId, pointNumber, x, y, description];
+        const result = await pool.query(query, values);
+        return result.rows[0]; // return the inserted point
+    }
+
     // Get all files in the database
     static async getAllFiles() {
         const query = 'SELECT * FROM files ORDER BY uploaded_at DESC'

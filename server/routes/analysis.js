@@ -3,6 +3,6 @@ const router = express.Router();
 const { runAnalysis } = require("../controllers/analysisController");
 
 // Post Request of Python Video Analysis
-router.post("/analysis", runAnalysis);
+router.post("/", runAnalysis);
 
 module.exports = router;

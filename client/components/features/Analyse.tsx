@@ -31,6 +31,7 @@ import StepBadge from "@/components/shared/StepBadge";
 import StepDivider from "@/components/shared/StepDivider";
 import ClipCard from "./ClipCard";
 import Annotate from "./Annotate";
+import { useAuth } from "@/context/AuthContext";
 
 const MODELS = [
   { value: "yolov8n", label: "YOLOv8 Nano", description: "Fast, lower accuracy" },
@@ -41,6 +42,7 @@ const MODELS = [
 
 // ── Main page ────────────────────────────────────────────────────────────────
 const AnalysePage = () => {
+  const { user: currentUser } = useAuth();
   // File States
   const [files, setFiles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -98,22 +100,38 @@ const AnalysePage = () => {
   };
 
   const handleRun = async () => {
-    setIsRunning(true);
-    // TODO: wire up to your backend
-    await new Promise((r) => setTimeout(r, 2000));
-    setIsRunning(false);
-    alert("Analysis started!");
+    try {
+      setIsRunning(true);
+      await new Promise((r) => setTimeout(r, 2000));
+
+      setIsRunning(false);
+      console.log("Analysis Started");
+
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}analyse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fileId: selectedClip.id,
+          model: selectedModel,
+        }),
+      });
+    } catch (err) {
+      // Error Message
+      // Use toast notifications
+      console.error("Error analysing clip:", err);
+    }
   };
 
   const handleHomography = async () => {
+    if (!selectedClip) return;
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}homography/compute-homography`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}api/homography/compute-homography`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          courtPoints: selectedClip.courtPoints,
+          fileId: selectedClip.id,
         }),
       });
 
@@ -126,9 +144,59 @@ const AnalysePage = () => {
     }
   };
 
-  const exportCourtPoints = async () => {
+  const exportCourtPoints = async (points: any[]) => {
+    console.log("currentUser:", currentUser);
+    // Check if user is logged in and clip is selected
+    if (!selectedClip || !currentUser) {
+      // Change to toast notification
+      alert("Please ensure you are logged in and a clip is selected.");
+      return;
+    }
 
-  }
+    try {
+      // Send only actual coordinates, not display coordinates
+      const actualPoints = points.map(p => ({
+        x: p.x,
+        y: p.y,
+        description: p.description
+      }));
+
+      // Create payload for json
+      const payload = {
+        fileId: selectedClip.id,
+        userId: currentUser.user_id,
+        points: actualPoints
+      };
+
+      console.log("Exporting points:", actualPoints);
+
+      // Send request to backend
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}api/export-court-points`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      // Check if response is ok
+      if (!response.ok) {
+        // Get error text
+        // Use toast notification
+        const errorText = await response.text();
+        console.error("Server error:", response.status, errorText);
+        alert(`Server error ${response.status}: ${errorText}`);
+        return;
+      }
+
+      console.log("Court points exported successfully!");
+      // Automatically compute homography after points are saved
+      await handleHomography();
+    } catch (err) {
+      // Error Message
+      // Use toast notifications
+      console.error("Export failed:", err);
+      alert("Failed to export CSV. Check server logs.");
+    }
+  };
 
   const selectedModelMeta = MODELS.find((m) => m.value === selectedModel);
 
@@ -272,7 +340,7 @@ const AnalysePage = () => {
             ) : (
               <Annotate
                 fileId={selectedClip?.id}
-                onConfirm={() => setCourtPointsDone(true)}
+                onConfirm={exportCourtPoints}
               />
             )}
           </CardContent>

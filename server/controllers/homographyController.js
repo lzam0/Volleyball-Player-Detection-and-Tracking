@@ -26,8 +26,8 @@ async function computeHomography(req, res) {
 
         //  Check if all 10 court points were genereted
         if (result.rows.length !== 10) {
-            return res.status(400).json({ 
-                error: `Court points not found. Please annotate court points first. (found ${result.rows.length}/10)` 
+            return res.status(400).json({
+                error: `Court points not found. Please annotate court points first. (found ${result.rows.length}/10)`
             });
         }
 
@@ -64,9 +64,9 @@ async function computeHomography(req, res) {
         py.on("close", (code) => {
             if (code !== 0) {
                 console.error("Python script failed with code:", code);
-                return res.status(500).json({ 
-                    error: "Failed to compute homography", 
-                    details: stderr || "Python script exited with error" 
+                return res.status(500).json({
+                    error: "Failed to compute homography",
+                    details: stderr || "Python script exited with error"
                 });
             }
 
@@ -81,8 +81,8 @@ async function computeHomography(req, res) {
         });
 
     } catch (err) {
-        console.error("Error in computeHomography:", err);
-        res.status(500).json({ error: "Server error computing homography" });
+        console.error("Error in computeHomography:", err.message, err.stack);
+        res.status(500).json({ error: "Server error computing homography", details: err.message });
     }
 }
 

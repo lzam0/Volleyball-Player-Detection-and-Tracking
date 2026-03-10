@@ -121,8 +121,8 @@ class AnnotateController {
 
     } catch (err) {
       // Error Message
-      console.error("Error saving court points:", err);
-      return res.status(500).json({ error: "Failed to save court points" });
+      console.error("Error saving court points:", err.message, err.stack);
+      return res.status(500).json({ error: "Failed to save court points", details: err.message });
     }
   }
 };
