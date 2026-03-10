@@ -11,10 +11,12 @@ const FRONTEND_URL = process.env.FRONTEND_URL;
 
 // Routes
 const authRoutes = require("./routes/auth");
-const fileRoutes = require('./routes/fileRoutes');
-const videoRoutes = require("./routes/videoRoutes");
-const frameRoutes = require('./routes/frameRoutes');
-const annotationRoutes = require("./routes/annotateRoutes");
+const fileRoutes = require('./routes/files');
+const videoRoutes = require("./routes/video");
+const frameRoutes = require('./routes/frame');
+const annotationRoutes = require("./routes/annotate");
+const analysisRoutes = require("./routes/analysis");
+const homographyRoutes = require("./routes/homography");
 
 // Initialize express app
 const app = express();
@@ -42,6 +44,8 @@ app.use("/upload", fileRoutes);
 app.use("/video", videoRoutes);
 app.use("/api/files", frameRoutes);
 app.use("/api", annotationRoutes);
+app.use("/api", analysisRoutes);
+app.use("/api/homography", homographyRoutes);
 
 // Start Server
 app.listen(PORT, () => console.log(`🛰️ Server running on port ${PORT} 🛰️`));

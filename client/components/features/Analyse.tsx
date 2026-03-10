@@ -105,6 +105,31 @@ const AnalysePage = () => {
     alert("Analysis started!");
   };
 
+  const handleHomography = async () => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}homography/compute-homography`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          courtPoints: selectedClip.courtPoints,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Failed to compute homography");
+
+      const data = await res.json();
+      setCourtPointsDone(true);
+    } catch (err) {
+      console.error("Error computing homography:", err);
+    }
+  };
+
+  const exportCourtPoints = async () => {
+
+  }
+
   const selectedModelMeta = MODELS.find((m) => m.value === selectedModel);
 
   return (

@@ -59,6 +59,62 @@ class AuthController {
     }
   }
 
+  static async signup(req, res) {
+    const { email, password, firstName, lastName } = req.body;
+
+    try {
+      // Check if user already exists
+      const existingUser = await UserModel.findByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: 'User already exists' });
+      }
+
+      // Hash password
+      const passwordHash = await bcrypt.hash(password, 10);
+
+      // Create user
+      const newUser = await UserModel.insertUser(email, passwordHash);
+
+      // Create profile
+      await UserModel.insertProfile(newUser.user_id, firstName, lastName);
+
+      // Payload for token
+      const tokenPayload = {
+        user_id: newUser.user_id,
+        email: newUser.email,
+        loginAt: Date.now()
+      };
+
+      const token = jwt.sign(tokenPayload, process.env.JWT_SECRET, {
+        expiresIn: "1h"
+      });
+
+      // Set cookie
+      res.cookie('token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: 60 * 60 * 1000,
+        path: "/"
+      });
+
+      return res.status(201).json({
+        message: 'Signup successful',
+        token,
+        user: {
+          user_id: newUser.user_id,
+          email: newUser.email,
+          first_name: firstName,
+          last_name: lastName
+        }
+      });
+
+    } catch (err) {
+      console.error(err);
+      return res.status(500).json({ message: 'Server error during signup' });
+    }
+  }
+
   // Logout method to clear the authentication cookie
   static logout(req, res) {
     console.log("User logged out");
