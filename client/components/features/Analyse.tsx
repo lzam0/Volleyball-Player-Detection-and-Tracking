@@ -35,8 +35,8 @@ import Annotate from "./Annotate";
 const MODELS = [
   { value: "yolov8n", label: "YOLOv8 Nano", description: "Fast, lower accuracy" },
   { value: "yolov8s", label: "YOLOv8 Small", description: "Balanced" },
-  { value: "yolov8m", label: "YOLOv8 Medium", description: "Higher accuracy" },
-  { value: "yolov8l", label: "YOLOv8 Large", description: "Best accuracy, slower" },
+  { value: "yolov11n", label: "YOLOv11 Nano", description: "Balanced, lower accuracy" },
+  { value: "yolov11s", label: "YOLOv11 Small", description: "Best accuracy, slower" },
 ];
 
 // ── Main page ────────────────────────────────────────────────────────────────
