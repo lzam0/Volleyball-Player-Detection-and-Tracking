@@ -11,7 +11,7 @@ const ffmpeg = require('fluent-ffmpeg');
 const FileModel = require('../models/fileModel');
 
 // Ensure upload directory exists
-const uploadDir = process.env.UPLOAD_DIR || 'uploads';
+const uploadDir = process.env.UPLOAD_DIR;
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 // Allowed MIME types for security
