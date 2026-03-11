@@ -75,8 +75,8 @@ const AuthForm = ({ type }: { type: FormType }) => {
 
     try {
       const endpoint = type === 'sign-in'
-        ? `${process.env.NEXT_PUBLIC_API_URL}api/login`
-        : `${process.env.NEXT_PUBLIC_API_URL}api/signup`
+        ? `${process.env.NEXT_PUBLIC_API_URL}/api/login`
+        : `${process.env.NEXT_PUBLIC_API_URL}/api/signup`
 
       // Use type guard to narrow values
       let body: Record<string, string> = { email: values.email, password: values.password }

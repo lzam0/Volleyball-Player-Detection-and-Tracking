@@ -25,7 +25,7 @@ const AnalysePage = () => {
   // Clip States
   const [selectedClip, setSelectedClip] = useState<any | null>(null);
   const [courtPointsDone, setCourtPointsDone] = useState(false);
-  const [courtPointsLoading, setCourtPointsLoading] = useState(false);  
+  const [courtPointsLoading, setCourtPointsLoading] = useState(false);
   const [selectedModel, setSelectedModel] = useState("");
   const [isRunning, setIsRunning] = useState(false);
 
@@ -36,7 +36,7 @@ const AnalysePage = () => {
   // Combine steps with completion status for the stepper
   const completionFlags = [step1Complete, step2Complete, step3Complete, false];
   // The last step (Run Analysis) is marked as incomplete since it's the final action, not a state to achieve.
-  const steps = STEPS.map((step, index) => ({ 
+  const steps = STEPS.map((step, index) => ({
     ...step,
     complete: completionFlags[index] ?? false,
   }));
@@ -46,7 +46,7 @@ const AnalysePage = () => {
     const fetchFiles = async () => {
       try {
         // API Request to fetch files for the current user
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload`, {
           credentials: "include",
         });
 
@@ -79,14 +79,14 @@ const AnalysePage = () => {
   // Check if court points already exist for the selected clip
   useEffect(() => {
     if (!selectedClip) return;
-    
+
     // If no clip is selected, skip the check and reset court points state
     const checkExistingCourtPoints = async () => {
       setCourtPointsLoading(true);
       // API Request to check if court points exist for the selected clip
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}api/court-points/${selectedClip.id}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/court-points/${selectedClip.id}`,
           { credentials: "include" }
         );
         // 200 means points exist — skip annotation
@@ -124,7 +124,7 @@ const AnalysePage = () => {
       console.log("Analysis Started");
 
       // API Request to start analysis
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}analyse`,
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/analyse`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -155,7 +155,7 @@ const AnalysePage = () => {
     try {
       // API Request to compute homography for the selected clip
       const res = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}api/homography/compute-homography`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/homography/compute-homography`,
         {
           method: "POST",
           headers: {
@@ -205,7 +205,7 @@ const AnalysePage = () => {
 
       // API request to export court points
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}api/export-court-points`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/export-court-points`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

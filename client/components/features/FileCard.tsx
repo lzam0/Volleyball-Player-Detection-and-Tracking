@@ -12,7 +12,7 @@ const FileCard = ({ file }: { file: any }) => {
         if (!confirm("Are you sure you want to delete this file?")) return;
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload/${file.id}`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload/${file.id}`, {
                 method: "DELETE",
                 credentials: "include",
             });
