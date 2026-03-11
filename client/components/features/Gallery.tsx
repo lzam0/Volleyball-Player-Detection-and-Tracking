@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import FileCard from './FileCard'
 
-const Gallery = () => {
+const Gallery = ({ endpoint = "/upload" }: { endpoint?: string }) => {
     const [files, setFiles] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -12,7 +12,7 @@ const Gallery = () => {
         const fetchFiles = async () => {
             try {
                 // Fetch files from API
-                const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload`, {
+                const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${endpoint}`, {
                     credentials: "include"
                 });
 
@@ -33,7 +33,7 @@ const Gallery = () => {
 
         // Fetch files
         fetchFiles();
-    }, []);
+    }, [endpoint]);
 
     if (loading) return <div className="text-light-200 mt-10">Loading media...</div>;
     if (files.length === 0) return <div className="text-light-200 mt-10">No media found. Upload some footage to get started!</div>;

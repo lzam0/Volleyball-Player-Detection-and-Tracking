@@ -51,6 +51,16 @@ const FileCard = ({ file }: { file: any }) => {
         videoLength: clip.duration,
     };
 
+    const getApiUrl = (absolutePath: string) => {
+        if (!absolutePath) return "";
+        const normalized = absolutePath.replace(/\\/g, '/');
+        const storageIndex = normalized.indexOf('/storage/');
+        if (storageIndex === -1) return `${process.env.NEXT_PUBLIC_API_URL}/storage/${normalized.split('/').pop()}`;
+        return `${process.env.NEXT_PUBLIC_API_URL}${normalized.substring(storageIndex)}`;
+    };
+
+    const videoUrl = getApiUrl(file.output_video || file.path);
+
     return (
         <>
             <ClipCard
@@ -62,21 +72,32 @@ const FileCard = ({ file }: { file: any }) => {
             {expanded && (
                 <div
                     onClick={() => setExpanded(false)}
-                    className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
+                    className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 px-4 transition-all duration-300"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-zinc-900 rounded-xl w-[900px] max-w-[95%] p-6 border border-zinc-800"
+                        className="bg-white rounded-2xl w-[900px] max-w-[95%] p-7 border border-brand/20 shadow-2xl shadow-brand/10"
                     >
-                        <h2 className="text-white text-lg font-semibold mb-4">
-                            {clip.title}
-                        </h2>
-
-                        <div className="w-full h-96 bg-zinc-800 rounded-lg mb-5 flex items-center justify-center text-zinc-500">
-                            Large Preview Area
+                        <div className="flex justify-between items-center mb-5">
+                            <h2 className="text-dark-200 text-xl font-bold tracking-tight">
+                                {clip.title}
+                            </h2>
                         </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+                        <div className="w-full h-96 bg-slate-50 border border-slate-100 rounded-xl mb-6 shadow-inner flex items-center justify-center text-light-200 overflow-hidden relative">
+                            {videoUrl ? (
+                                <video 
+                                    src={videoUrl} 
+                                    controls 
+                                    autoPlay
+                                    className="w-full h-[100%] max-h-full object-contain" 
+                                />
+                            ) : (
+                                "No preview available"
+                            )}
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
                             {[
                                 { label: "Resolution", value: metadata.resolution },
                                 { label: "FPS", value: metadata.fps },
@@ -87,30 +108,30 @@ const FileCard = ({ file }: { file: any }) => {
                             ].map(({ label, value }) => (
                                 <div
                                     key={label}
-                                    className="flex flex-col gap-1 bg-zinc-800 rounded-lg px-4 py-3 border border-zinc-700"
+                                    className="flex flex-col gap-1.5 bg-brand/5 hover:bg-brand/10 transition-colors duration-200 rounded-xl px-5 py-4 border border-brand/10 shadow-sm"
                                 >
-                                    <span className="text-zinc-400 text-[11px] font-medium uppercase tracking-wide">
+                                    <span className="text-brand flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider">
                                         {label}
                                     </span>
-                                    <span className="text-white text-sm font-semibold">
+                                    <span className="text-dark-200 text-sm font-semibold">
                                         {value}
                                     </span>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="flex justify-end gap-3">
+                        <div className="flex justify-end gap-3 pt-5 border-t border-slate-100">
                             <button
                                 onClick={deleteFile}
-                                className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded-lg text-sm font-medium transition text-white"
+                                className="px-5 py-2.5 bg-red-50 text-red-600 hover:bg-red-500 hover:text-white rounded-xl text-sm font-semibold transition-all duration-200 w-full sm:w-auto"
                             >
-                                Delete
+                                Delete File
                             </button>
                             <button
                                 onClick={() => setExpanded(false)}
-                                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg text-sm font-medium transition text-white"
+                                className="px-5 py-2.5 bg-brand hover:bg-brand/90 text-white rounded-xl shadow-drop-1 hover:shadow-drop-2 text-sm font-semibold transition-all duration-200 w-full sm:w-auto"
                             >
-                                Close
+                                Close Preview
                             </button>
                         </div>
                     </div>

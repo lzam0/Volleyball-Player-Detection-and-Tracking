@@ -55,6 +55,17 @@ class FilesController {
     }
   }
 
+  // GET /files/analysed — fetch all analysed files
+  static async getAnalysedFiles(req, res) {
+    try {
+      const files = await FileModel.getAnalysedFiles();
+      res.json(files);
+    } catch (err) {
+      console.error('Error fetching analysed files:', err);
+      res.status(500).json({ message: 'Server error fetching analysed files' });
+    }
+  }
+
   // GET /files/:id — fetch one file
   static async getFileById(req, res) {
     const { id } = req.params;

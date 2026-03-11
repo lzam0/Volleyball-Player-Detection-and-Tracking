@@ -20,6 +20,9 @@ router.delete('/:id', authenticateToken, FilesController.deleteFile);
 // Fetch all files
 router.get('/', FilesController.getAllFiles);
 
+// Fetch all analysed files
+router.get('/analysed', FilesController.getAnalysedFiles);
+
 // Fetch files by user
 router.get('/user/:userId', FilesController.getFilesByUserId);
 

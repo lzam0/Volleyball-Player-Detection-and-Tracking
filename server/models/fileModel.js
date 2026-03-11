@@ -6,7 +6,25 @@ class FileModel {
 
     // Get all files in the database
     static async getAllFiles() {
-        const query = 'SELECT * FROM files ORDER BY uploaded_at DESC'
+        const query = `
+            SELECT f.*, fa.output_video 
+            FROM files f
+            LEFT JOIN file_assets fa ON f.id = fa.file_id
+            ORDER BY f.uploaded_at DESC
+        `;
+        const result = await pool.query(query);
+        return result.rows;
+    }
+
+    // Get all analysed files
+    static async getAnalysedFiles() {
+        const query = `
+            SELECT f.*, fa.output_video
+            FROM files f
+            JOIN file_assets fa ON f.id = fa.file_id
+            WHERE fa.output_video IS NOT NULL
+            ORDER BY f.uploaded_at DESC
+        `;
         const result = await pool.query(query);
         return result.rows;
     }
