@@ -1,5 +1,3 @@
-// handles uploads to storage/ folder and saves metadata into a database (postgres db with docker)
-
 const path = require('path');
 const fs = require('fs');
 const pool = require('./dbController');

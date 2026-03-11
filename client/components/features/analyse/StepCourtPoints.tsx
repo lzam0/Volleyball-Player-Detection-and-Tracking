@@ -1,5 +1,5 @@
 import React from "react";
-import { MapPin, CheckCircle2, Edit2 } from "lucide-react";
+import { MapPin, CheckCircle2, Edit2, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +11,7 @@ interface StepCourtPointsProps {
     selectedClip: any;
     step1Complete: boolean;
     step2Complete: boolean;
+    courtPointsLoading: boolean;
     setCourtPointsDone: (done: boolean) => void;
     setSelectedModel: (model: string) => void;
     exportCourtPoints: (points: any[]) => void;
@@ -20,6 +21,7 @@ const StepCourtPoints = ({
     selectedClip,
     step1Complete,
     step2Complete,
+    courtPointsLoading,
     setCourtPointsDone,
     setSelectedModel,
     exportCourtPoints,
@@ -49,7 +51,7 @@ const StepCourtPoints = ({
                             </Badge>
                         )}
                     </div>
-                    {step2Complete && (
+                    {step2Complete && !courtPointsLoading && (
                         <Button
                             variant="ghost"
                             size="sm"
@@ -68,7 +70,13 @@ const StepCourtPoints = ({
             <Separator />
 
             <CardContent className="pt-4">
-                {step2Complete ? (
+                {/* Checking for existing points */}
+                {courtPointsLoading ? (
+                    <div className="flex items-center gap-2 text-light-100 body-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Checking for saved court points...
+                    </div>
+                ) : step2Complete ? (
                     <div className="flex items-center gap-2 text-emerald-600 body-2">
                         <CheckCircle2 className="w-4 h-4" />
                         10 court points confirmed — homography matrix ready

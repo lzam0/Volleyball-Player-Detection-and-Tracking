@@ -83,6 +83,30 @@ class AnnotateController {
     }
   }
 
+  // Get saved court points for a file
+  async getCourtPoints(req, res) {
+    try {
+      const { fileId } = req.params;
+
+      // Validate request
+      if (!fileId) return res.status(400).json({ error: "Missing fileId" });
+
+      // Fetch points from the database
+      const points = await FileModel.getCourtPoints(fileId);
+
+      // 404 if no points saved yet — frontend uses this to decide whether to skip annotation
+      if (!points || points.length === 0) {
+        return res.status(404).json({ error: "No court points found for this file" });
+      }
+
+      return res.status(200).json({ points });
+
+    } catch (err) {
+      console.error("Error fetching court points:", err.message, err.stack);
+      return res.status(500).json({ error: "Failed to fetch court points", details: err.message });
+    }
+  }
+
   // Transform the points from the clicked image to the database
   async exportCourtPoints(req, res) {
     try {

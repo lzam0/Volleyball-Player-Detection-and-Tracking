@@ -1,43 +1,48 @@
 import React from "react";
 import StepBadge from "@/components/shared/StepBadge";
 import StepDivider from "@/components/shared/StepDivider";
+import { Step } from "@/constants/steps";
 
-interface AnalyseStepperProps {
-    step1Complete: boolean;
-    step2Complete: boolean;
-    step3Complete: boolean;
+export interface StepWithState extends Step {
+    complete: boolean;
 }
 
-const AnalyseStepper = ({
-    step1Complete,
-    step2Complete,
-    step3Complete,
-}: AnalyseStepperProps) => {
+interface AnalyseStepperProps {
+    steps: StepWithState[];
+}
+
+// Component to display the stepper with dynamic states (active, complete, locked)
+const AnalyseStepper = ({ steps }: AnalyseStepperProps) => {
+    // Determine the state of each step based on completion and order
+    const getState = (index: number): "active" | "complete" | "locked" => {
+        // Current step is complete
+        const current = steps[index];
+        // Previous step is complete (or it's the first step)
+        const prev = steps[index - 1];
+
+        // Determine state based on completion
+        if (current.complete) return "complete";
+
+        // First step is active if not complete, otherwise next step is active if previous is complete
+        if (index === 0 || prev?.complete) return "active";
+        return "locked";
+    };
+
     return (
         <div className="flex items-center mb-8 px-1">
-            <StepBadge
-                number={1}
-                label="Select Clip"
-                state={step1Complete ? "complete" : "active"}
-            />
-            <StepDivider active={step1Complete} />
-            <StepBadge
-                number={2}
-                label="Court Points"
-                state={!step1Complete ? "locked" : step2Complete ? "complete" : "active"}
-            />
-            <StepDivider active={step2Complete} />
-            <StepBadge
-                number={3}
-                label="Select Model"
-                state={!step2Complete ? "locked" : step3Complete ? "complete" : "active"}
-            />
-            <StepDivider active={step3Complete} />
-            <StepBadge
-                number={4}
-                label="Run"
-                state={!step3Complete ? "locked" : "active"}
-            />
+            {steps.map((step, index) => (
+                <React.Fragment key={step.id}>
+                    <StepBadge
+                        // Pass step info and state to badge
+                        number={step.id}
+                        label={step.label}
+                        state={getState(index)}
+                    />
+                    {index < steps.length - 1 && (
+                        <StepDivider active={steps[index].complete} />
+                    )}
+                </React.Fragment>
+            ))}
         </div>
     );
 };

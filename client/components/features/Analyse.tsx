@@ -11,6 +11,9 @@ import StepCourtPoints from "./analyse/StepCourtPoints";
 import StepModelSelection from "./analyse/StepModelSelection";
 import StepReviewRun from "./analyse/StepReviewRun";
 
+// Constants
+import { STEPS } from "@/constants/steps";
+
 // ── Main page ────────────────────────────────────────────────────────────────
 const AnalysePage = () => {
   const { user: currentUser } = useAuth();
@@ -22,6 +25,7 @@ const AnalysePage = () => {
   // Clip States
   const [selectedClip, setSelectedClip] = useState<any | null>(null);
   const [courtPointsDone, setCourtPointsDone] = useState(false);
+  const [courtPointsLoading, setCourtPointsLoading] = useState(false);  
   const [selectedModel, setSelectedModel] = useState("");
   const [isRunning, setIsRunning] = useState(false);
 
@@ -29,11 +33,19 @@ const AnalysePage = () => {
   const step2Complete = courtPointsDone;
   const step3Complete = !!selectedModel;
 
+  // Combine steps with completion status for the stepper
+  const completionFlags = [step1Complete, step2Complete, step3Complete, false];
+  // The last step (Run Analysis) is marked as incomplete since it's the final action, not a state to achieve.
+  const steps = STEPS.map((step, index) => ({ 
+    ...step,
+    complete: completionFlags[index] ?? false,
+  }));
+
   // Refresh file gallery
   useEffect(() => {
     const fetchFiles = async () => {
       try {
-        // API Request
+        // API Request to fetch files for the current user
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}upload`, {
           credentials: "include",
         });
@@ -64,9 +76,41 @@ const AnalysePage = () => {
     fetchFiles();
   }, []);
 
+  // Check if court points already exist for the selected clip
+  useEffect(() => {
+    if (!selectedClip) return;
+    
+    // If no clip is selected, skip the check and reset court points state
+    const checkExistingCourtPoints = async () => {
+      setCourtPointsLoading(true);
+      // API Request to check if court points exist for the selected clip
+      try {
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}api/court-points/${selectedClip.id}`,
+          { credentials: "include" }
+        );
+        // 200 means points exist — skip annotation
+        setCourtPointsDone(res.ok);
+      } catch (err) {
+        // Error Message
+        // To Do Use toast notification
+        console.error("Error checking court points:", err);
+        setCourtPointsDone(false);
+      } finally {
+        setCourtPointsLoading(false);
+      }
+    };
+    // Only check for court points if a clip is selected
+    checkExistingCourtPoints();
+  }, [selectedClip]);
+
+
   // ── Functions ──────────────────────────────────────────────────────────────
+
+  // Reset states when changing clip
   const handleResetSteps = () => {
-    setCourtPointsDone(false);
+    // Reset all states except selected clip
+    // setCourtPointsDone(false);
     setSelectedModel("");
   };
 
@@ -79,9 +123,8 @@ const AnalysePage = () => {
 
       console.log("Analysis Started");
 
-      // API Request
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}analyse`,
+      // API Request to start analysis
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}analyse`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -106,10 +149,11 @@ const AnalysePage = () => {
     }
   };
 
-  // Homography 
+  // Homography
   const handleHomography = async () => {
     if (!selectedClip) return;
     try {
+      // API Request to compute homography for the selected clip
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}api/homography/compute-homography`,
         {
@@ -123,6 +167,8 @@ const AnalysePage = () => {
         }
       );
 
+      // Error Message
+      // To Do Use toast notification
       if (!res.ok) throw new Error("Failed to compute homography");
 
       setCourtPointsDone(true);
@@ -141,6 +187,7 @@ const AnalysePage = () => {
       return;
     }
 
+    // Export court points to the server
     try {
       // Map points to the correct format
       const actualPoints = points.map((p) => ({
@@ -156,7 +203,7 @@ const AnalysePage = () => {
         points: actualPoints,
       };
 
-      // API request
+      // API request to export court points
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}api/export-court-points`,
         {
@@ -188,11 +235,7 @@ const AnalysePage = () => {
     <div className="main-content">
       <AnalyseHeader />
 
-      <AnalyseStepper
-        step1Complete={step1Complete}
-        step2Complete={step2Complete}
-        step3Complete={step3Complete}
-      />
+      <AnalyseStepper steps={steps} />
 
       <div className="flex flex-col gap-6 w-full max-w-6xl mx-auto">
         <StepSelectClip

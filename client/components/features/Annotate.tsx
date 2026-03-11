@@ -38,15 +38,18 @@ const AnnotateFrame = ({
 }) => {
   const imgRef = useRef<HTMLImageElement>(null);
 
+  // Handle click to add point
   const handleClick = (e: React.MouseEvent) => {
     if (points.length >= 10) return;
     const img = imgRef.current;
     if (!img) return;
+
+    // Calculate click position relative to the image
     const rect = img.getBoundingClientRect();
     const displayX = e.clientX - rect.left;
     const displayY = e.clientY - rect.top;
 
-    // Normalized coordinates (0-1)
+    // Normalized coordinates (0-1) relative to the rendered image
     const normX = displayX / rect.width;
     const normY = displayY / rect.height;
 
@@ -67,71 +70,61 @@ const AnnotateFrame = ({
   };
 
   return (
-    <div
-      className="relative w-full h-full"
-      style={{ cursor: points.length < 10 ? "crosshair" : "default" }}
-    >
-      <img
-        ref={imgRef}
-        src={frameData}
-        onClick={handleClick}
-        alt="Court frame"
-        className="w-full h-full object-contain select-none"
-        draggable={false}
-      />
+    // Outer container centers the image within the available space
+    <div className="w-full h-full flex items-center justify-center overflow-hidden">
 
-      {/* SVG lines */}
-      <svg className="absolute inset-0 w-full h-full pointer-events-none">
-        {points.map((point, i) => {
-          if (i === 0) return null;
-          const prev = points[i - 1];
-          return (
-            <line
-              key={i}
-              x1={`${prev.normX * 100}%`} y1={`${prev.normY * 100}%`}
-              x2={`${point.normX * 100}%`} y2={`${point.normY * 100}%`}
-              stroke="#22c55e" strokeWidth="1.5"
-            />
-          );
-        })}
-      </svg>
+      {/* Inner wrapper shrink-wraps exactly to the image — dots are relative to this */}
+      <div
+        className="relative"
+        style={{ cursor: points.length < 10 ? "crosshair" : "default", lineHeight: 0 }}
+      >
+        <img
+          ref={imgRef}
+          src={frameData}
+          onClick={handleClick}
+          alt="Court frame"
+          className="block max-w-full max-h-full select-none"
+          style={{ maxHeight: "inherit" }}
+          draggable={false}
+        />
 
-      {/* Point dots */}
-      {points.map((p, i) => (
-        <div
-          key={i}
-          title={`${i + 1}. ${p.description}`}
-          className="absolute flex items-center justify-center rounded-full text-white font-bold pointer-events-none z-10 select-none"
-          style={{
-            left: `${p.normX * 100}%`,
-            top: `${p.normY * 100}%`,
-            transform: "translate(-50%, -50%)",
-            width: 22,
-            height: 22,
-            fontSize: 11,
-            backgroundColor: "#ef4444",
-            border: "2px solid white",
-            boxShadow: "0 0 8px rgba(0,0,0,0.4)",
-          }}
-        >
-          {i + 1}
-        </div>
-      ))}
+        {/* Point dots — % is now relative to the image itself, not a larger container */}
+        {points.map((p, i) => (
+          <div
+            key={i}
+            title={`${i + 1}. ${p.description}`}
+            className="absolute flex items-center justify-center rounded-full text-white font-bold pointer-events-none z-10 select-none"
+            style={{
+              left: `${p.normX * 100}%`,
+              top: `${p.normY * 100}%`,
+              transform: "translate(-50%, -50%)",
+              width: 22,
+              height: 22,
+              fontSize: 11,
+              backgroundColor: "#ef4444",
+              border: "2px solid white",
+              boxShadow: "0 0 8px rgba(0,0,0,0.4)",
+            }}
+          >
+            {i + 1}
+          </div>
+        ))}
 
-      {/* Next point hint */}
-      {points.length < 10 && (
-        <div className="absolute bottom-3 left-3 bg-dark-200/80 text-white rounded-lg px-3 py-2 pointer-events-none z-10 backdrop-blur-sm">
-          <p className="text-xs font-semibold">Next: {POINT_DESCRIPTIONS[points.length]}</p>
-          <p className="text-xs opacity-60 mt-0.5">{points.length}/10 points selected</p>
-        </div>
-      )}
+        {/* Next point hint */}
+        {points.length < 10 && (
+          <div className="absolute bottom-3 left-3 bg-dark-200/80 text-white rounded-lg px-3 py-2 pointer-events-none z-10 backdrop-blur-sm">
+            <p className="text-xs font-semibold">Next: {POINT_DESCRIPTIONS[points.length]}</p>
+            <p className="text-xs opacity-60 mt-0.5">{points.length}/10 points selected</p>
+          </div>
+        )}
 
-      {points.length === 10 && (
-        <div className="absolute bottom-3 left-3 bg-emerald-500/90 text-white rounded-lg px-3 py-2 pointer-events-none z-10 backdrop-blur-sm flex items-center gap-1.5">
-          <CheckCircle2 className="w-3.5 h-3.5" />
-          <p className="text-xs font-semibold">All 10 points selected</p>
-        </div>
-      )}
+        {points.length === 10 && (
+          <div className="absolute bottom-3 left-3 bg-emerald-500/90 text-white rounded-lg px-3 py-2 pointer-events-none z-10 backdrop-blur-sm flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <p className="text-xs font-semibold">All 10 points selected</p>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
