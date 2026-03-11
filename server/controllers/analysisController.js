@@ -2,8 +2,15 @@ const { spawn } = require("child_process");
 const path = require("path");
 const fs = require("fs");
 const FileModel = require("../models/fileModel");
+const EventEmitter = require("events");
+
+// Create a global event emitter for progress updates
+const analysisEvents = new EventEmitter();
 
 const VALID_MODELS = ["yolov8n", "yolov8s", "yolov11n", "yolov11s"];
+
+// Active child processes to allow cancellation
+const activeProcesses = new Map();
 
 async function runAnalysis(req, res) {
     try {
@@ -40,12 +47,23 @@ async function runAnalysis(req, res) {
             "--model", model
         ]);
 
+        activeProcesses.set(String(fileId), py);
+
         let stdout = "";
         let stderr = "";
 
         py.stdout.on("data", (data) => {
-            stdout += data.toString();
-            console.log("Python:", data.toString());
+            data.toString().trim().split("\n").forEach(line => {
+                if (!line) return;
+                try {
+                    const payload = JSON.parse(line);
+                    console.log("Python:", payload);
+                    analysisEvents.emit(`progress-${fileId}`, payload);
+                } catch {
+                    // non-JSON print, send as raw message
+                    analysisEvents.emit(`progress-${fileId}`, { stage: "log", message: line });
+                }
+            });
         });
 
         py.stderr.on("data", (data) => {
@@ -54,15 +72,17 @@ async function runAnalysis(req, res) {
         });
 
         py.on("close", async (code) => {
+            activeProcesses.delete(String(fileId));
             if (code !== 0) {
+                analysisEvents.emit(`progress-${fileId}`, { stage: "error", message: "Analysis failed", details: stderr });
                 return res.status(500).json({
                     error: "Analysis failed",
                     details: stderr
                 });
             }
 
-            console.log("Output video path being saved:", outputVideoPath);  // ADD THIS
-            console.log("Does file exist?", fs.existsSync(outputVideoPath)); // ADD THIS
+            console.log("Output video path being saved:", outputVideoPath);  // DEBUG
+            console.log("Does file exist?", fs.existsSync(outputVideoPath)); // DEBUG
 
 
             try {
@@ -70,12 +90,20 @@ async function runAnalysis(req, res) {
                 const asset = await FileModel.upsertFileAsset(fileId, { outputVideo: outputVideoPath });
                 console.log("Saved asset in DB:", asset);
 
+                const finalPayload = {
+                    stage: "complete",
+                    output_video: path.join(outputDir, "output.mp4")
+                };
+                analysisEvents.emit(`progress-${fileId}`, finalPayload);
+                analysisEvents.emit(`complete-${fileId}`); // to close SSE
+
                 return res.status(200).json({
                     message: "Analysis completed successfully",
-                    output_video: path.join(outputDir, "output.mp4")
+                    output_video: finalPayload.output_video
                 });
             } catch (dbErr) {
                 console.error("DB Error saving output video:", dbErr);
+                analysisEvents.emit(`progress-${fileId}`, { stage: "error", message: "DB Error saving output video." });
                 return res.status(500).json({
                     error: "Analysis finished but failed to save output video in DB"
                 });
@@ -88,4 +116,52 @@ async function runAnalysis(req, res) {
     }
 }
 
-module.exports = { runAnalysis };
+function streamProgress(req, res) {
+    const fileId = req.query.fileId;
+    if (!fileId) {
+        return res.status(400).json({ error: "Missing fileId" });
+    }
+
+    // Set headers for Server-Sent Events
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
+    // Send an initial handshake comment
+    res.write(`data: ${JSON.stringify({ stage: "init", message: "Connected to progress stream" })}\n\n`);
+
+    const progressListener = (data) => {
+        res.write(`event: progress\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    const completeListener = () => {
+        // Just ending the stream is generally fine
+        res.end();
+    };
+
+    analysisEvents.on(`progress-${fileId}`, progressListener);
+    analysisEvents.on(`complete-${fileId}`, completeListener);
+
+    req.on("close", () => {
+        analysisEvents.off(`progress-${fileId}`, progressListener);
+        analysisEvents.off(`complete-${fileId}`, completeListener);
+    });
+}
+
+function cancelAnalysis(req, res) {
+    const fileId = req.body.fileId;
+    if (!fileId) {
+        return res.status(400).json({ error: "Missing fileId" });
+    }
+
+    const py = activeProcesses.get(String(fileId));
+    if (py) {
+        py.kill("SIGKILL");
+        activeProcesses.delete(String(fileId));
+        return res.status(200).json({ message: "Analysis cancelled" });
+    }
+
+    return res.status(404).json({ error: "Analysis process not found" });
+}
+
+module.exports = { runAnalysis, streamProgress, cancelAnalysis };
