@@ -104,6 +104,7 @@ class UploadController {
                         });
                     });
 
+                    // Get video stream
                     const videoStream = metadata.streams.find(s => s.codec_type === "video");
                     if (videoStream) {
                         width = videoStream.width;

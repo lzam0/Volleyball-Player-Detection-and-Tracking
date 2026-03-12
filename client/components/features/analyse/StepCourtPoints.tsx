@@ -82,7 +82,7 @@ const StepCourtPoints = ({
                         10 court points confirmed — homography matrix ready
                     </div>
                 ) : (
-                    <Annotate fileId={selectedClip?.id} onConfirm={exportCourtPoints} />
+                    <Annotate fileId={selectedClip?.file_id} onConfirm={exportCourtPoints} />
                 )}
             </CardContent>
         </Card>

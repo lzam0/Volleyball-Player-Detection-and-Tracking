@@ -39,13 +39,18 @@ const uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, "storage");
 app.use("/storage", express.static(uploadDir));   // serve uploaded files
 app.use("/results", express.static(path.join(__dirname, 'results'))); // results like processed frames
 
-// Routes
+// File routes
 app.use("/upload", fileRoutes);
+app.use("/files", fileRoutes);
 app.use("/video", videoRoutes);
 app.use("/api/files", frameRoutes);
-app.use("/api", annotationRoutes);
-app.use("/analyse", analysisRoutes);
+
+// Annotation & homography (more specific first)
 app.use("/api/homography", homographyRoutes);
+app.use("/api", annotationRoutes);
+
+// Analysis
+app.use("/analyse", analysisRoutes);
 
 // Start Server
 app.listen(PORT, () => console.log(`🛰️ Server running on port ${PORT} 🛰️`));

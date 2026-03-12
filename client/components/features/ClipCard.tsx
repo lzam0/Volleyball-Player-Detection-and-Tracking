@@ -8,7 +8,7 @@ import Thumbnail from "@/components/shared/Thumbnail";
 export interface ClipCardProps {
     id: string;
     title: string;
-    date: string;
+    timestamp: string;
     duration: string;
     size?: string;
     selected?: boolean;
@@ -17,7 +17,7 @@ export interface ClipCardProps {
 
 const ClipCard: React.FC<ClipCardProps> = ({
     title,
-    date,
+    timestamp,
     duration,
     selected = false,
     onClick,
@@ -55,7 +55,7 @@ const ClipCard: React.FC<ClipCardProps> = ({
                 <p className="text-dark-200 text-xs font-semibold line-clamp-1 mb-0.5">
                     {title}
                 </p>
-                <p className="text-light-200 text-[11px]">{date}</p>
+                <p className="text-light-200 text-[11px]">{timestamp}</p>
             </div>
         </button>
     );

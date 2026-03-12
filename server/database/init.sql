@@ -13,13 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
 ---------------------------------------------------------
 -- PROFILE TABLE
 ---------------------------------------------------------
-CREATE TABLE IF NOT EXISTS profile(
+CREATE TABLE IF NOT EXISTS profile (
     profile_id SERIAL PRIMARY KEY,
-    user_id UUID UNIQUE REFERENCES users(user_id) ON DELETE CASCADE,
-    
+    user_id UUID UNIQUE REFERENCES users (user_id) ON DELETE CASCADE,
     first_name VARCHAR(100),
     last_name VARCHAR(100),
-
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -48,12 +46,14 @@ CREATE TABLE IF NOT EXISTS files (
 ---------------------------------------------------------
 -- FILE ASSETS TABLE (generated files per video)
 ---------------------------------------------------------
+
+CREATE TYPE asset_type AS ENUM ('court_points', 'homography_matrix', 'output_video');
+
 CREATE TABLE IF NOT EXISTS file_assets (
-    asset_id SERIAL PRIMARY KEY,
-    file_id INT REFERENCES files(id) ON DELETE CASCADE,
-    court_points_csv VARCHAR(500),
-    homography_matrix VARCHAR(500),
-    output_video VARCHAR(500),
+    asset_id VARCHAR(50) PRIMARY KEY, -- custom asset id
+    file_id INT REFERENCES files (id) ON DELETE CASCADE,
+    asset_type asset_type NOT NULL,
+    path VARCHAR(500) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -63,7 +63,7 @@ CREATE TABLE IF NOT EXISTS file_assets (
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS frames (
     frame_id SERIAL PRIMARY KEY,
-    file_id INT REFERENCES files(id) ON DELETE CASCADE,
+    file_id INT REFERENCES files (id) ON DELETE CASCADE,
     frame_number INT NOT NULL,
     image_path VARCHAR(500) NOT NULL,
     width INT,
@@ -76,8 +76,8 @@ CREATE TABLE IF NOT EXISTS frames (
 ---------------------------------------------------------
 CREATE TABLE IF NOT EXISTS court_points (
     point_id SERIAL PRIMARY KEY,
-    file_id INT REFERENCES files(id) ON DELETE CASCADE,
-    user_id UUID REFERENCES users(user_id) ON DELETE CASCADE,
+    file_id INT REFERENCES files (id) ON DELETE CASCADE,
+    user_id UUID REFERENCES users (user_id) ON DELETE CASCADE,
     point_index INT NOT NULL,
     x FLOAT NOT NULL,
     y FLOAT NOT NULL,
@@ -134,3 +134,56 @@ ON CONFLICT (user_id) DO NOTHING;
 
 ---
 
+---------------------------------------------------------
+-- MEDIA VIEW (Unified media gallery view)
+---------------------------------------------------------
+
+CREATE OR REPLACE VIEW media AS
+
+-- Original uploaded files
+SELECT
+    f.id::text as media_id,
+    f.id as file_id,
+    f.user_id,
+    f.title,
+    f.original_name as display_name,
+    f.filename,
+    f.path,
+    f.mime_type,
+    f.size,
+    f.width,
+    f.height,
+    f.fps,
+    f.duration,
+    f.total_frames,
+    f.footage_date,
+    f.uploaded_at as created_at,
+    'uploaded' as media_type,
+    'input' as media_role
+FROM files f
+UNION ALL
+
+-- Generated output videos
+SELECT
+    fa.asset_id as media_id,
+    fa.file_id,
+    f.user_id,
+    f.title,
+    f.title || ' (Analysis)' as display_name,
+    f.filename,
+    fa.path,
+    f.mime_type,
+    f.size,
+    f.width,
+    f.height,
+    f.fps,
+    f.duration,
+    f.total_frames,
+    f.footage_date,
+    fa.created_at,
+    'result' as media_type,
+    'output' as media_role
+FROM file_assets fa
+    JOIN files f ON f.id = fa.file_id
+WHERE
+    fa.asset_type = 'output_video';

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { X, UploadCloud, Film, CalendarDays, FileVideo } from "lucide-react";
 import { toast } from "sonner";
+import { MAX_FILE_SIZE } from "@/constants";
 
 interface FileUploaderProps {
   className?: string;
@@ -28,8 +29,6 @@ const FileUploader: React.FC<FileUploaderProps> = ({
 
   // Use external isOpen if provided, otherwise fall back to internal state
   const isOpen = isOpenProp !== undefined ? isOpenProp : internalOpen;
-
-  const MAX_FILE_SIZE = 1024 * 1024 * 1024 * 2; // 2GB
 
   // Detect mobile screen
   useEffect(() => {

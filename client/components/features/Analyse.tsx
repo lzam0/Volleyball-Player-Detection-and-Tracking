@@ -46,7 +46,7 @@ const AnalysePage = () => {
     const fetchFiles = async () => {
       try {
         // API Request to fetch files for the current user
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/files/media?type=uploaded`, {
           credentials: "include",
         });
 
@@ -86,7 +86,7 @@ const AnalysePage = () => {
       // API Request to check if court points exist for the selected clip
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/court-points/${selectedClip.id}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/court-points/${selectedClip.file_id}`,
           { credentials: "include" }
         );
         // 200 means points exist — skip annotation
@@ -129,7 +129,7 @@ const AnalysePage = () => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            fileId: selectedClip.id,
+            fileId: selectedClip.file_id,
             model: selectedModel,
           }),
         }
@@ -162,7 +162,7 @@ const AnalysePage = () => {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            fileId: selectedClip.id,
+            fileId: selectedClip.file_id,
           }),
         }
       );
@@ -198,7 +198,7 @@ const AnalysePage = () => {
 
       // Payload for the API request
       const payload = {
-        fileId: selectedClip.id,
+        fileId: selectedClip.file_id,
         userId: currentUser.user_id,
         points: actualPoints,
       };
@@ -253,7 +253,7 @@ const AnalysePage = () => {
           step2Complete={step2Complete}
           setCourtPointsDone={setCourtPointsDone}
           setSelectedModel={setSelectedModel}
-          exportCourtPoints={exportCourtPoints}
+          exportCourtPoints={exportCourtPoints} courtPointsLoading={false}
         />
 
         <StepModelSelection

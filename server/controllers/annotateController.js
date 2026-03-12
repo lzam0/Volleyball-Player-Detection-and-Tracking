@@ -138,6 +138,16 @@ class AnnotateController {
         await FileModel.insertCourtPoints(fileId, userId, i + 1, x, y, description);
       }
 
+      try {
+        // Save the file asset as court_points and output path
+        const asset = await FileModel.insertFileAsset(fileId, "court_points", path.join(file.path, "court_points.csv"));
+        console.log("Saved asset in DB:", asset);
+      } catch (dbErr) {
+        console.error("DB Error saving court points:", dbErr);
+        return res.status(500).json({
+          error: "Failed to save court points in DB"
+        });
+      }
       // Success Message
       return res.status(200).json({
         message: "Court points saved successfully"

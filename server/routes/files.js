@@ -9,27 +9,31 @@ const FilesController = require('../controllers/filesController');
 // Post request to upload a file
 router.post(
   '/',
-  authenticateToken, // Ensure user is authenticated
-  UploadController.uploadFile(), // Multer middleware handles file upload
-  UploadController.saveFileMetadata // Save metadata to database
+  authenticateToken,
+  UploadController.uploadFile(),
+  UploadController.saveFileMetadata
 );
 
-// Delete file
-router.delete('/:id', authenticateToken, FilesController.deleteFile);
+// ------------------------------------------
 
 // Fetch all files
-router.get('/', FilesController.getAllFiles);
-
-// Fetch all analysed files
-router.get('/analysed', FilesController.getAnalysedFiles);
+router.get('/all', FilesController.getAllFiles);
 
 // Fetch files by user
 router.get('/user/:userId', FilesController.getFilesByUserId);
 
-// Fetch a single file by ID
-router.get('/:id', FilesController.getFileById);
+// Fetch media
+router.get('/media', FilesController.getMedia);
+
+// ------------------------------------------
 
 // New route for YOLO analysis
 router.get('/analyse/:id', FilesController.analyseFileById);
+
+// Fetch a single file by ID
+router.get('/:id', FilesController.getFileById);
+
+// Delete file
+router.delete('/:id', authenticateToken, FilesController.deleteFile);
 
 module.exports = router;

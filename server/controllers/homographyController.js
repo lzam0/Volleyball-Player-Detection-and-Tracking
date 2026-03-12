@@ -61,7 +61,7 @@ async function computeHomography(req, res) {
             console.error("Python stderr:", data.toString());
         });
 
-        py.on("close", (code) => {
+        py.on("close", async (code) => {
             if (code !== 0) {
                 console.error("Python script failed with code:", code);
                 return res.status(500).json({
@@ -70,14 +70,23 @@ async function computeHomography(req, res) {
                 });
             }
 
-            console.log("Homography computation successful");
+            try {
+                console.log(outputDir)
+                const asset = await FileModel.insertFileAsset(fileId, "homography_matrix", path.join(file.path, "homography.npy"));
+                console.log("Saved asset in DB:", asset);
 
-            return res.status(200).json({
-                message: "Homography computed successfully",
-                homography: path.join(outputDir, "homography.npy"),
-                court_points: courtPointsPath,
-                output_video: path.join(outputDir, "output.mp4")
-            });
+                return res.status(200).json({
+                    message: "Homography computed successfully",
+                    homography_matrix: path.join(outputDir, "homography.npy"),
+                    court_points: courtPointsPath,
+                    output_video: path.join(outputDir, "output.mp4")
+                });
+            } catch (dbErr) {
+                console.error("DB Error saving output video:", dbErr);
+                return res.status(500).json({
+                    error: "Analysis finished but failed to save output video in DB"
+                });
+            }
         });
 
     } catch (err) {

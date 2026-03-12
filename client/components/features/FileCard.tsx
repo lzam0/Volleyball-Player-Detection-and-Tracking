@@ -5,40 +5,60 @@ import React, { useState } from "react";
 import { toast } from "sonner";
 import ClipCard from "./ClipCard";
 
-const FileCard = ({ file }: { file: any }) => {
+type FileCardProps = {
+    file: any;
+    mode?: 'media' | 'results' | 'all';
+}
+
+const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
+    // Expanded state
     const [expanded, setExpanded] = useState(false);
 
+    // Check if uploaded file has a result
+    const isResult = mode === 'results' || (mode === 'all' && !!file.output_video);
+
+    // Delete file
     const deleteFile = async () => {
         if (!confirm("Are you sure you want to delete this file?")) return;
 
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload/${file.id}`, {
+            // Delete file from API
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload/${file.file_id}`, {
                 method: "DELETE",
                 credentials: "include",
             });
 
+            // Check response
             if (response.ok) {
+                // Success Message
                 toast.success(`File successfully deleted`);
                 setTimeout(() => {
                     window.location.reload();
                 }, 1500);
             } else {
+                // Error Message
                 const data = await response.json();
                 toast.error(data.error || "Failed to delete file");
             }
         } catch (err) {
+            // Error Message
             console.error("Delete error:", err);
             toast.error(`An error occurred while deleting the file`);
         }
     }
 
+    // If there is no file
     if (!file) return null;
 
     // Format metadata for display
     const clip = {
         id: file.id?.toString() || "unknown",
-        title: file.title || file.original_name || "Untitled Video",
+        title: file.title || file.display_name || "Untitled Video",
         date: file.footage_date ? new Date(file.footage_date).toLocaleDateString() : "No Date",
+
+        // Mode-aware timestamp - results = date analysed, media = date uploaded
+        timestamp: new Date(file.created_at).toLocaleString(),
+
         duration: file.duration ? `${Math.floor(file.duration / 60)}:${(file.duration % 60).toString().padStart(2, '0')}` : "00:00",
     };
 
@@ -46,9 +66,11 @@ const FileCard = ({ file }: { file: any }) => {
         resolution: file.width && file.height ? `${file.width} × ${file.height}` : "Unknown",
         fps: file.fps ? Math.round(file.fps).toString() : "Unknown",
         totalFrames: file.total_frames ? file.total_frames.toLocaleString() : "Unknown",
-        uploaded: new Date(file.uploaded_at).toLocaleDateString(),
         videoSize: file.size ? `${(file.size / (1024 * 1024)).toFixed(2)} MB` : "Unknown",
         videoLength: clip.duration,
+
+        // Mode-aware timestamp - results = date analysed, media = date uploaded
+        timestamp: new Date(file.created_at).toLocaleString(),
     };
 
     const getApiUrl = (absolutePath: string) => {
@@ -59,7 +81,9 @@ const FileCard = ({ file }: { file: any }) => {
         return `${process.env.NEXT_PUBLIC_API_URL}${normalized.substring(storageIndex)}`;
     };
 
-    const videoUrl = getApiUrl(file.output_video || file.path);
+    const videoUrl = isResult
+        ? getApiUrl(file.output_video)
+        : getApiUrl(file.path);
 
     return (
         <>
@@ -84,25 +108,27 @@ const FileCard = ({ file }: { file: any }) => {
                             </h2>
                         </div>
 
+                        {/* Video Preview */}
                         <div className="w-full h-96 bg-slate-50 border border-slate-100 rounded-xl mb-6 shadow-inner flex items-center justify-center text-light-200 overflow-hidden relative">
                             {videoUrl ? (
-                                <video 
-                                    src={videoUrl} 
-                                    controls 
+                                <video
+                                    src={videoUrl}
+                                    controls
                                     autoPlay
-                                    className="w-full h-[100%] max-h-full object-contain" 
+                                    className="w-full h-[100%] max-h-full object-contain"
                                 />
                             ) : (
                                 "No preview available"
                             )}
                         </div>
 
+                        {/* Content */}
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-8">
                             {[
                                 { label: "Resolution", value: metadata.resolution },
                                 { label: "FPS", value: metadata.fps },
                                 { label: "Total Frames", value: metadata.totalFrames },
-                                { label: "Uploaded", value: metadata.uploaded },
+                                { label: isResult ? "Result Created" : "Uploaded", value: metadata.timestamp },
                                 { label: "Video Size", value: metadata.videoSize },
                                 { label: "Video Length", value: metadata.videoLength },
                             ].map(({ label, value }) => (

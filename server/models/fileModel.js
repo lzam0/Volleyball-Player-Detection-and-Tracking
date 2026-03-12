@@ -2,29 +2,36 @@ const pool = require('../controllers/dbController');
 
 class FileModel {
 
-    // ── Files ─────────────────────────────────────────────────────────────────
-
-    // Get all files in the database
-    static async getAllFiles() {
+    // ── Media ─────────────────────────────────────────────────────────────────
+    // Get all media
+    static async getMedia() {
         const query = `
-            SELECT f.*, fa.output_video 
-            FROM files f
-            LEFT JOIN file_assets fa ON f.id = fa.file_id
-            ORDER BY f.uploaded_at DESC
+        SELECT * FROM media
+        ORDER BY created_at DESC
         `;
         const result = await pool.query(query);
         return result.rows;
     }
 
-    // Get all analysed files
-    static async getAnalysedFiles() {
+    // Get media by type
+    static async getMediaByType(type) {
+        if (type === "all") {
+            return this.getMedia();
+        }
         const query = `
-            SELECT f.*, fa.output_video
-            FROM files f
-            JOIN file_assets fa ON f.id = fa.file_id
-            WHERE fa.output_video IS NOT NULL
-            ORDER BY f.uploaded_at DESC
-        `;
+        SELECT *
+        FROM media
+        WHERE media_type = $1
+        ORDER BY created_at DESC
+    `;
+        const result = await pool.query(query, [type]);
+        return result.rows;
+    }
+
+    // ── Files ─────────────────────────────────────────────────────────────────
+    // Get all files in the database - more for admin usage
+    static async getAllFiles() {
+        const query = `SELECT * FROM files ORDER BY uploaded_at DESC`;
         const result = await pool.query(query);
         return result.rows;
     }
@@ -45,7 +52,7 @@ class FileModel {
         return result.rows;
     }
 
-    // Insert file
+    // Insert file into files table
     static async insertFile({
         user_id = null,
         filename,
@@ -116,18 +123,6 @@ class FileModel {
         return result.rows[0];
     }
 
-    // Insert annotated court points to database
-    static async insertAnnotatedPoints(fileId, points) {
-        const query = `
-            INSERT INTO court_points (file_id, points)
-            VALUES ($1, $2)
-            RETURNING *;
-        `;
-        const values = [fileId, points];
-        const result = await pool.query(query, values);
-        return result.rows[0];
-    }
-
     // Delete Court Points
     static async deleteCourtPoints(fileId) {
         const query = `DELETE FROM court_points WHERE file_id = $1 RETURNING *;`
@@ -136,55 +131,38 @@ class FileModel {
     }
 
     // ── File Assets ───────────────────────────────────────────────────────────
-
-    // Get file asset
-    // This is used to get the file asset - court points, homography matrix, output video
-    static async getFileAsset(fileId) {
-        const query = `SELECT * FROM file_assets WHERE file_id = $1`;
-        const result = await pool.query(query, [fileId]);
-        return result.rows[0]; // returns the asset object or undefined
+    // Add this for fetching a specific asset type
+    static async getFileAssetByType(fileId, assetType) {
+        const query = `SELECT * FROM file_assets WHERE file_id = $1 AND asset_type = $2`;
+        const result = await pool.query(query, [fileId, assetType]);
+        return result.rows; // array since output_video can have multiple
     }
 
-    // Upsert file assets
-    // This is used to update the file assets - court points, homography matrix, output video
-    static async upsertFileAsset(fileId, { courtPointsCsv = null, homographyMatrix = null, outputVideo = null }) {
-        // Check if an asset already exists
-        const existingQuery = 'SELECT * FROM file_assets WHERE file_id = $1';
-        const existing = await pool.query(existingQuery, [fileId]);
-
-        if (existing.rows.length) {
-            // Update existing asset
-            const updateQuery = `
-                UPDATE file_assets
-                SET court_points_csv = COALESCE($1, court_points_csv),
-                    homography_matrix = COALESCE($2, homography_matrix),
-                    output_video = COALESCE($3, output_video),
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE file_id = $4
-                RETURNING *;
-            `;
-            const values = [courtPointsCsv, homographyMatrix, outputVideo, fileId];
-            const result = await pool.query(updateQuery, values);
-            return result.rows[0];
-        } else {
-            // Insert new asset
-            const query = `
-                INSERT INTO file_assets (file_id, court_points_csv, homography_matrix, output_video)
-                VALUES ($1, $2, $3, $4)
-                RETURNING *;
-            `;
-            const values = [fileId, courtPointsCsv, homographyMatrix, outputVideo];
-            const result = await pool.query(query, values);
-            return result.rows[0];
-        }
+    // Insert file asset
+    static async insertFileAsset(fileId, assetType, path) {
+        const assetId = `asset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        const query = `
+        INSERT INTO file_assets (asset_id, file_id, asset_type, path)
+        VALUES ($1, $2, $3, $4)
+        RETURNING *;
+    `;
+        const result = await pool.query(query, [assetId, fileId, assetType, path]);
+        return result.rows[0];
     }
 
     // Delete file asset
-    // Delete existing points for this file first (re-annotating replaces it)
-    static async deleteFileAsset(fileId) {
-        const deleteQuery = `DELETE FROM court_points WHERE file_id = $1`;
-        const result = await pool.query(deleteQuery, [fileId]);
-        return result.rows[0];
+    // Delete a specific asset by type (e.g. when re-generating a court_points csv)
+    static async deleteFileAssetByType(fileId, assetType) {
+        const query = `DELETE FROM file_assets WHERE file_id = $1 AND asset_type = $2 RETURNING *`;
+        const result = await pool.query(query, [fileId, assetType]);
+        return result.rows;
+    }
+
+    // Delete all assets for a file
+    static async deleteFileAssets(fileId) {
+        const query = `DELETE FROM file_assets WHERE file_id = $1 RETURNING *`;
+        const result = await pool.query(query, [fileId]);
+        return result.rows;
     }
 
 }

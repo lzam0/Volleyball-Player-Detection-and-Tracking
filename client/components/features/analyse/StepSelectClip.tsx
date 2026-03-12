@@ -74,14 +74,14 @@ const StepSelectClip = ({
                         <Film className="w-4 h-4 text-brand shrink-0" />
                         <div className="flex-1 min-w-0">
                             <p className="subtitle-2 text-dark-200 truncate">
-                                {selectedClip.title || selectedClip.original_name}
+                                {selectedClip.title || selectedClip.display_name}
                             </p>
                             <p className="caption text-light-100">
                                 {selectedClip.footage_date
                                     ? new Date(selectedClip.footage_date).toLocaleDateString()
                                     : "No Date"}{" "}
                                 ·
-                                {selectedClip.duration
+                                {" "}{selectedClip.duration
                                     ? `${Math.floor(selectedClip.duration / 60)}:${(
                                         selectedClip.duration % 60
                                     )
@@ -89,7 +89,7 @@ const StepSelectClip = ({
                                         .padStart(2, "0")}`
                                     : "00:00"}{" "}
                                 ·
-                                {selectedClip.size
+                                {" "}{selectedClip.size
                                     ? `${(selectedClip.size / (1024 * 1024)).toFixed(2)} MB`
                                     : "Unknown Size"}
                             </p>
@@ -121,14 +121,12 @@ const StepSelectClip = ({
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                         {files.map((file: any) => (
                             <ClipCard
-                                key={file.id}
-                                id={file.id.toString()}
-                                title={file.title || file.original_name}
-                                date={
-                                    file.footage_date
-                                        ? new Date(file.footage_date).toLocaleDateString()
-                                        : "No Date"
-                                }
+                                key={file.file_id}
+                                id={file.file_id.toString()}
+                                title={file.title || file.display_name}
+                                timestamp={file.footage_date
+                                    ? new Date(file.footage_date).toLocaleDateString()
+                                    : "No Date"}
                                 duration={
                                     file.duration
                                         ? `${Math.floor(file.duration / 60)}:${(file.duration % 60)
@@ -136,7 +134,7 @@ const StepSelectClip = ({
                                             .padStart(2, "0")}`
                                         : "00:00"
                                 }
-                                selected={selectedClip?.id === file.id}
+                                selected={selectedClip?.file_id === file.file_id}
                                 onClick={() => handleSelectClip(file)}
                             />
                         ))}

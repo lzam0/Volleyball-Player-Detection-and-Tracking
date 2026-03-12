@@ -6,7 +6,14 @@ const FileModel = require('../models/fileModel');
 
 class FilesController {
 
-  // request to delete current file
+  // GET /files/media — fetch all media
+  static async getMedia(req, res) {
+    const type = req.query.type || "all";
+    const media = await FileModel.getMediaByType(type);
+    res.json(media);
+  }
+
+  // DELETE /files/:id — delete file
   static async deleteFile(req, res) {
     // Get file id from request
     const { id } = req.params;
@@ -52,17 +59,6 @@ class FilesController {
     } catch (err) {
       console.error('Error fetching files:', err);
       res.status(500).json({ message: 'Server error fetching files' });
-    }
-  }
-
-  // GET /files/analysed — fetch all analysed files
-  static async getAnalysedFiles(req, res) {
-    try {
-      const files = await FileModel.getAnalysedFiles();
-      res.json(files);
-    } catch (err) {
-      console.error('Error fetching analysed files:', err);
-      res.status(500).json({ message: 'Server error fetching analysed files' });
     }
   }
 
