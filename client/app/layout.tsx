@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css"; // Tailwind globals
 import { Poppins } from "next/font/google";
 import { AuthProvider } from "@/context/AuthContext";
+import { AnalysisProvider } from "@/context/AnalysisContext";
+import GlobalAnalysisProgress from "@/components/features/analyse/GlobalAnalysisProgress";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -26,8 +28,11 @@ export default function RootLayout({
       <body className={`${poppins.variable} font-poppins antialiased`}>
         {/* Protected Routes */}
         <AuthProvider>
-          {children}
-          <Toaster position="bottom-right" richColors />
+          <AnalysisProvider>
+            {children}
+            <Toaster position="bottom-right" richColors />
+            <GlobalAnalysisProgress />
+          </AnalysisProvider>
         </AuthProvider>
       </body>
     </html>

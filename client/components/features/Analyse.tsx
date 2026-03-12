@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { useAnalysis } from "@/context/AnalysisContext";
 
 // Components
 import AnalyseHeader from "./analyse/AnalyseHeader";
@@ -17,6 +18,7 @@ import { STEPS } from "@/constants/steps";
 // ── Main page ────────────────────────────────────────────────────────────────
 const AnalysePage = () => {
   const { user: currentUser } = useAuth();
+  const { activeFileId, setActiveFileId } = useAnalysis();
 
   // File States
   const [files, setFiles] = useState([]);
@@ -32,6 +34,8 @@ const AnalysePage = () => {
   const step1Complete = !!selectedClip;
   const step2Complete = courtPointsDone;
   const step3Complete = !!selectedModel;
+
+  const isCurrentlyProcessing = isRunning || (activeFileId !== null);
 
   // Combine steps with completion status for the stepper
   const completionFlags = [step1Complete, step2Complete, step3Complete, false];
@@ -122,6 +126,7 @@ const AnalysePage = () => {
       await new Promise((r) => setTimeout(r, 2000));
 
       console.log("Analysis Started");
+      setActiveFileId(selectedClip.id);
 
       // API Request to start analysis
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/analyse`,
@@ -144,6 +149,7 @@ const AnalysePage = () => {
       // Error Message
       // To Do Use toast notification
       console.error("Error analysing clip:", err);
+      setActiveFileId(null);
     } finally {
       setIsRunning(false);
     }
@@ -268,7 +274,7 @@ const AnalysePage = () => {
           selectedModel={selectedModel}
           step2Complete={step2Complete}
           step3Complete={step3Complete}
-          isRunning={isRunning}
+          isRunning={isCurrentlyProcessing}
           onRun={handleRun}
         />
       </div>
