@@ -126,7 +126,7 @@ const AnalysePage = () => {
       await new Promise((r) => setTimeout(r, 2000));
 
       console.log("Analysis Started");
-      setActiveFileId(selectedClip.id);
+      setActiveFileId(selectedClip.file_id);
 
       // API Request to start analysis
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/analyse`,

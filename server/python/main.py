@@ -17,15 +17,27 @@ def log(stage, message, **kwargs):
     print(json.dumps(payload), flush=True)
 
 
-def main(video_path, model):
+def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, max_trail=10):
     """
-    Main analysis pipeline
+    Main analysis pipeline with optimization parameters
+    
+    Args:
+        video_path: Path to input video
+        model: Model key/path
+        process_every_n: Run inference every N frames (2 = 2x speedup)
+        imgsz: YOLO input image size (640 recommended, 480 for faster)
+        enable_tactical: Whether to render tactical overlay
+        max_trail: Maximum trail length (10 = half the drawing calls vs 20)
     """
     model_path = MODEL_PATHS.get(model, model)
 
     log("init", "Starting analysis pipeline",
         model=model,
-        model_exists=os.path.exists(model_path)
+        model_exists=os.path.exists(model_path),
+        process_every_n_frames=process_every_n,
+        imgsz=imgsz,
+        enable_tactical=enable_tactical,
+        max_trail=max_trail
     )
 
     output_dir = os.path.dirname(video_path)
@@ -61,13 +73,19 @@ def main(video_path, model):
         video_points[4]
     ], dtype=np.int32)
 
-    # Initialize PlayerTracker
-    log("tracker", "Initializing player tracker", model=model_path)
+    # Initialize PlayerTracker with optimization parameters
+    log("tracker", "Initializing player tracker", 
+        model=model_path,
+        imgsz=imgsz,
+        max_trail=max_trail
+    )
     player_tracker = PlayerTracker(
         model_path=model_path,
         court_boundary=court_boundary,
         close_zone=close_pts.reshape((-1, 1, 2)),
-        homography_matrix=H
+        homography_matrix=H,
+        imgsz=imgsz,  # OPTIMIZATION: Configurable resolution
+        max_trail=max_trail  # OPTIMIZATION: Reduced trail length
     )
 
     # Load court reference image
@@ -78,13 +96,14 @@ def main(video_path, model):
     else:
         log("warning", "Court image not found, tactical view will be disabled")
         court_img = None
+        enable_tactical = False  # Force disable if no court image
 
     # Output video path
     output_video_path = os.path.join(output_dir, "output.mp4")
 
     log("processing", "Starting video processing")
 
-    # Process video
+    # Process video with optimization parameters
     process_video(
         video_path=video_path,
         output_path=output_video_path,
@@ -92,7 +111,9 @@ def main(video_path, model):
         court_mapper=mapper,
         court_img=court_img,
         court_boundary=court_boundary,
-        H=H
+        H=H,
+        process_every_n_frames=process_every_n,  # OPTIMIZATION: Frame skipping
+        enable_tactical_view=enable_tactical  # OPTIMIZATION: Optional tactical view
     )
 
     result = {
@@ -108,7 +129,7 @@ def main(video_path, model):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
-        description="Analyze volleyball video with player tracking."
+        description="Analyze volleyball video with player tracking (optimized)."
     )
     parser.add_argument(
         "--video_path",
@@ -123,11 +144,42 @@ if __name__ == "__main__":
         choices=list(MODEL_PATHS.keys()),
         help="YOLO model to use (default: yolov11n)"
     )
+    parser.add_argument(
+        "--process_every_n",
+        type=int,
+        default=2,
+        help="Run inference every N frames (2 = 2x faster, default: 2)"
+    )
+    parser.add_argument(
+        "--imgsz",
+        type=int,
+        default=640,
+        choices=[480, 640, 1280],
+        help="YOLO input image size (480=fastest, 640=balanced, 1280=accurate, default: 640)"
+    )
+    parser.add_argument(
+        "--no_tactical",
+        action="store_true",
+        help="Disable tactical overlay for faster processing"
+    )
+    parser.add_argument(
+        "--max_trail",
+        type=int,
+        default=10,
+        help="Maximum trajectory trail length (default: 10)"
+    )
 
     args = parser.parse_args()
 
     try:
-        results = main(args.video_path, args.model)
+        results = main(
+            args.video_path, 
+            args.model,
+            process_every_n=args.process_every_n,
+            imgsz=args.imgsz,
+            enable_tactical=not args.no_tactical,
+            max_trail=args.max_trail
+        )
     except Exception as e:
         log("error", str(e))
         import traceback

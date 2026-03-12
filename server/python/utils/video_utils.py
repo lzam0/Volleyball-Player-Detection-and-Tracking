@@ -36,9 +36,11 @@ def write_detections_to_csv(writer, frame_num, player_detections):
 def draw_players_on_frame(frame, tactical_view, player_detections, court_img):
     """Draw bounding boxes and tactical overlay for a frame."""
     if court_img is None:
-        return frame.copy()
+        return None
 
+    # OPTIMIZATION: Only copy tactical view once, draw directly on frame
     tactical_view_copy = court_img.copy()
+    
     for player in player_detections:
         color = (255, 0, 0)
 
@@ -64,28 +66,38 @@ def draw_players_on_frame(frame, tactical_view, player_detections, court_img):
 
 # Main Video Processing
 
-def process_video(video_path, output_path, player_tracker, court_mapper, court_img, court_boundary, H):
+def process_video(video_path, output_path, player_tracker, court_mapper, court_img, 
+                  court_boundary, H, process_every_n_frames=2, enable_tactical_view=True):
     """
     Main video processing loop: detect, track, visualize players,
     and export bbox + foot positions to CSV.
+    
+    Args:
+        video_path: Path to input video
+        output_path: Path to output video
+        player_tracker: PlayerTracker instance
+        court_mapper: CourtMapper instance
+        court_img: Court reference image
+        court_boundary: Court boundary polygon
+        H: Homography matrix
+        process_every_n_frames: Run inference every N frames (default: 2 for 2x speedup)
+        enable_tactical_view: Whether to overlay tactical view (default: True)
     """
     # Open video file
     cap = cv2.VideoCapture(video_path)
 
     # Get video properties
     fps = cap.get(cv2.CAP_PROP_FPS)
-
-    # Get video width and height
     w, h = int(cap.get(3)), int(cap.get(4))
-
-    # Get total number of frames
     total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
 
     log("video_init", "Video opened",
         total_frames=total_frames,
         fps=round(fps, 2),
         width=w,
-        height=h
+        height=h,
+        process_every_n_frames=process_every_n_frames,
+        enable_tactical_view=enable_tactical_view
     )
 
     # Initialize video writer
@@ -95,10 +107,16 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     csv_path = output_path.replace(".mp4", "_player_data.csv")
     csv_file, csv_writer = initialize_csv(csv_path)
 
-    # Initialize frame counter and timer
+    # Initialize counters and timers
     frame_num = 0
+    inference_count = 0
     start_time = time.time()
     LOG_INTERVAL = 30  # emit a progress log every N frames
+    
+    # Performance tracking
+    inference_time_total = 0
+    drawing_time_total = 0
+    encoding_time_total = 0
 
     while True:
         ret, frame = cap.read()
@@ -106,17 +124,32 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
             break
 
         frame_num += 1
-        detection_frame = frame.copy()
-
-        # Update trackers
-        player_detections = player_tracker.update(frame)
+        
+        # OPTIMIZATION: Frame skipping for inference
+        # Run inference every N frames, reuse detections otherwise
+        should_run_inference = (frame_num % process_every_n_frames == 1)
+        
+        # Timing: Inference
+        inference_start = time.time()
+        player_detections = player_tracker.update(frame, force_inference=should_run_inference)
+        inference_time = time.time() - inference_start
+        
+        if should_run_inference:
+            inference_count += 1
+            inference_time_total += inference_time
 
         # Write CSV data
         write_detections_to_csv(csv_writer, frame_num, player_detections)
 
+        # Timing: Drawing
+        drawing_start = time.time()
+        
+        # OPTIMIZATION: Make a single copy for detection frame
+        detection_frame = frame.copy()
+
         # Draw tactical overlay
-        if court_img is not None:
-            tactical_view = draw_players_on_frame(detection_frame, court_img.copy(), player_detections, court_img)
+        if enable_tactical_view and court_img is not None:
+            tactical_view = draw_players_on_frame(detection_frame, None, player_detections, court_img)
         else:
             tactical_view = None
 
@@ -131,8 +164,15 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
             final_frame = overlay_tactical_view(detection_frame, tactical_view, scale=0.25)
         else:
             final_frame = detection_frame
+        
+        drawing_time = time.time() - drawing_start
+        drawing_time_total += drawing_time
 
+        # Timing: Encoding
+        encoding_start = time.time()
         out.write(final_frame)
+        encoding_time = time.time() - encoding_start
+        encoding_time_total += encoding_time
 
         # emit a progress log every N frames
         if frame_num % LOG_INTERVAL == 0 or frame_num == total_frames:
@@ -140,6 +180,11 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
             processing_fps = frame_num / elapsed if elapsed > 0 else 0
             eta = (total_frames - frame_num) / processing_fps if processing_fps > 0 else 0
             percent = round((frame_num / total_frames) * 100, 1)
+            
+            # Calculate average times
+            avg_inference = (inference_time_total / inference_count * 1000) if inference_count > 0 else 0
+            avg_drawing = (drawing_time_total / frame_num * 1000) if frame_num > 0 else 0
+            avg_encoding = (encoding_time_total / frame_num * 1000) if frame_num > 0 else 0
 
             log("processing", f"Processing frame {frame_num}/{total_frames}",
                 current_frame=frame_num,
@@ -148,7 +193,11 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
                 elapsed=round(elapsed, 1),
                 eta=round(eta, 1),
                 processing_fps=round(processing_fps, 1),
-                players_detected=len(player_detections)
+                players_detected=len(player_detections),
+                inference_count=inference_count,
+                avg_inference_ms=round(avg_inference, 1),
+                avg_drawing_ms=round(avg_drawing, 1),
+                avg_encoding_ms=round(avg_encoding, 1)
             )
 
     # Cleanup
@@ -157,9 +206,21 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     csv_file.close()
 
     elapsed = round(time.time() - start_time, 1)
+    
+    # Final statistics
+    avg_inference = (inference_time_total / inference_count * 1000) if inference_count > 0 else 0
+    avg_drawing = (drawing_time_total / frame_num * 1000) if frame_num > 0 else 0
+    avg_encoding = (encoding_time_total / frame_num * 1000) if frame_num > 0 else 0
+    total_fps = frame_num / elapsed if elapsed > 0 else 0
+    
     log("video_complete", "Video processing finished",
         total_frames=frame_num,
         elapsed=elapsed,
+        total_fps=round(total_fps, 1),
+        inference_count=inference_count,
+        avg_inference_ms=round(avg_inference, 1),
+        avg_drawing_ms=round(avg_drawing, 1),
+        avg_encoding_ms=round(avg_encoding, 1),
         output_path=output_path,
         csv_path=csv_path
     )
@@ -181,15 +242,15 @@ def read_video(video_path):
     return frames
 
 
-def save_video(output_video_frames, output_video_path):
+def save_video(output_video_frames, output_video_path, fps=24):
     """Write frames to an MP4 video file."""
+    if not output_video_frames:
+        return
+    
+    h, w = output_video_frames[0].shape[:2]
     fourcc = cv2.VideoWriter_fourcc(*'avc1')
-    out = cv2.VideoWriter(
-        output_video_path,
-        fourcc,
-        24,
-        (output_video_frames[0].shape[1], output_video_frames[0].shape[0])
-    )
+    out = cv2.VideoWriter(output_video_path, fourcc, fps, (w, h))
+    
     for frame in output_video_frames:
         out.write(frame)
     out.release()
@@ -211,7 +272,7 @@ def overlay_tactical_view(frame, tactical_map, scale=0.25, padding=20):
     x_offset = w_main - new_w - padding
     y_offset = padding
 
-    combined_frame = frame.copy()
-    combined_frame[y_offset:y_offset+new_h, x_offset:x_offset+new_w] = mini_map
+    # OPTIMIZATION: Draw directly on frame instead of making another copy
+    frame[y_offset:y_offset+new_h, x_offset:x_offset+new_w] = mini_map
 
-    return combined_frame
+    return frame

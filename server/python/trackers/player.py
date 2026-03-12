@@ -6,7 +6,7 @@ from utils.bbox_utils import get_foot_anchor
 
 class PlayerTracker:
     def __init__(self, model_path, court_boundary, close_zone, homography_matrix=None,
-                 conf=0.25, imgsz=1280, max_speed_px=80):
+                 conf=0.25, imgsz=640, max_speed_px=80, max_trail=10):
         self.model = YOLO(model_path)
         self.court_boundary = court_boundary.astype(np.int32)
         self.close_zone = close_zone.astype(np.int32)
@@ -26,9 +26,12 @@ class PlayerTracker:
         # Performance tracking
         self.inference_times = []
 
-        # Trajectory visualization
+        # Trajectory visualization - OPTIMIZED: reduced from 20 to 10
         self.foot_trajectories = {}
-        self.max_trail = 20
+        self.max_trail = max_trail
+        
+        # Cache last detections for frame skipping
+        self.last_detections = []
 
     def _map_to_court(self, x, y):
         """Transforms pixel coordinates to 2D tactical map coordinates."""
@@ -40,13 +43,21 @@ class PlayerTracker:
         
         return mapped[0][0][0], mapped[0][0][1]
 
-    def update(self, frame):
+    def update(self, frame, force_inference=True):
         """
         Process a frame and return detections for players in the close zone.
+        
+        Args:
+            frame: Input video frame
+            force_inference: If False, return cached detections (for frame skipping)
         
         Returns:
             List of detection dicts with keys: track_id, player_num, bbox, foot, court_pos
         """
+        # OPTIMIZATION: Return cached detections if not forcing inference
+        if not force_inference:
+            return self.last_detections
+        
         detections = []
         start = time.time()
 
@@ -61,6 +72,7 @@ class PlayerTracker:
 
         # Exit early if no detections
         if not results or results[0].boxes.id is None:
+            self.last_detections = detections
             return detections
 
         boxes = results[0].boxes.xyxy.cpu().numpy()
@@ -160,6 +172,8 @@ class PlayerTracker:
             if not data["active"] and data["frozen"]:
                 data["frozen"] = False
 
+        # Cache detections for frame skipping
+        self.last_detections = detections
         return detections
     
     def draw_foot_trails(self, frame):
@@ -173,3 +187,9 @@ class PlayerTracker:
                     (0, 255, 0),  # Green trail
                     2
                 )
+    
+    def get_avg_inference_time(self):
+        """Return average inference time in milliseconds."""
+        if not self.inference_times:
+            return 0
+        return (sum(self.inference_times) / len(self.inference_times)) * 1000
