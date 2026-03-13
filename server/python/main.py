@@ -9,6 +9,8 @@ MODEL_PATHS = {
     "yolov8s": os.path.join(BASE_DIR, 'models', 'yolov8s.pt'),
     "yolov11n": os.path.join(BASE_DIR, 'models', 'yolo11n.pt'),
     "yolov11s": os.path.join(BASE_DIR, 'models', 'yolo11s.pt'),
+    "yolo26n": os.path.join(BASE_DIR, 'models', 'yolo26n.pt'),
+    "yolo26s": os.path.join(BASE_DIR, 'models', 'yolo26s.pt'),
     "yolov11s-pose": os.path.join(BASE_DIR, 'models', 'yolo11s-pose.pt'),
 }
 
