@@ -53,9 +53,11 @@ CREATE TABLE IF NOT EXISTS file_assets (
     asset_id VARCHAR(50) PRIMARY KEY, -- custom asset id
     file_id INT REFERENCES files (id) ON DELETE CASCADE,
     asset_type asset_type NOT NULL,
+    size BIGINT,
     path VARCHAR(500) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    model_used VARCHAR(100) -- field to tally up how many files were processed with each model (for analytics and optimization purposes)
 );
 
 ---------------------------------------------------------
