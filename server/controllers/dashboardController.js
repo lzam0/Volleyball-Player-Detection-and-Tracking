@@ -1,13 +1,14 @@
-import { getDashboardStats } from "../service/dashboardService";
+const { getDashboardStats } = require('../service/dashboardService');
 
-export const dashboardStats = async (req, res) => {
-    try {
-        const stats = await getDashboardStats();
-        res.json(stats);
+const dashboardStats = async (req, res) => {
+  try {
+    const userId = req.user.user_id;
+    const stats = await getDashboardStats(userId);
+    res.json(stats);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to fetch dashboard stats.' });
+  }
+};
 
-    } catch (err) {
-        // Error Message
-        console.error(err);
-        res.status(500).json({ error: "Failed to fetch dashboard stats." });
-    }
-}
+module.exports = { dashboardStats };

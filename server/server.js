@@ -17,6 +17,7 @@ const frameRoutes = require('./routes/frame');
 const annotationRoutes = require("./routes/annotate");
 const analysisRoutes = require("./routes/analysis");
 const homographyRoutes = require("./routes/homography");
+const dashboardRoutes = require("./routes/dashboard");
 
 // Initialize express app
 const app = express();
@@ -51,6 +52,9 @@ app.use("/api", annotationRoutes);
 
 // Analysis
 app.use("/analyse", analysisRoutes);
+
+// Dashboard
+app.use("/dashboard", dashboardRoutes);
 
 // Start Server
 app.listen(PORT, () => console.log(`🛰️ Server running on port ${PORT} 🛰️`));
