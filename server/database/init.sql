@@ -57,7 +57,10 @@ CREATE TABLE IF NOT EXISTS file_assets (
     path VARCHAR(500) NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    model_used VARCHAR(100) -- field to tally up how many files were processed with each model (for analytics and optimization purposes)
+    model_used VARCHAR(100),          -- which YOLO model was used
+    processing_time_s FLOAT,          -- total pipeline wall-clock time (seconds)
+    frames_processed INT,             -- total frames written to output video
+    avg_inference_ms FLOAT            -- average YOLO inference time per inference call (ms)
 );
 
 ---------------------------------------------------------

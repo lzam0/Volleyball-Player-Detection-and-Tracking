@@ -49,8 +49,8 @@ async function runAnalysis(req, res) {
 
         activeProcesses.set(String(fileId), py);
 
-        let stdout = "";
         let stderr = "";
+        let videoCompleteStats = null;
 
         py.stdout.on("data", (data) => {
             data.toString().trim().split("\n").forEach(line => {
@@ -58,6 +58,10 @@ async function runAnalysis(req, res) {
                 try {
                     const payload = JSON.parse(line);
                     console.log("Python:", payload);
+                    // Capture final pipeline stats for DB storage
+                    if (payload.stage === "video_complete") {
+                        videoCompleteStats = payload;
+                    }
                     analysisEvents.emit(`progress-${fileId}`, payload);
                 } catch {
                     // non-JSON print, send as raw message
@@ -82,8 +86,23 @@ async function runAnalysis(req, res) {
             }
 
             try {
+                // Get output file size
+                let outputSize = null;
+                try {
+                    outputSize = fs.statSync(outputVideoPath).size;
+                } catch { /* file may not exist if pipeline errored */ }
+
+                // Build metadata from video_complete stats captured during processing
+                const meta = videoCompleteStats ? {
+                    model,
+                    size: outputSize,
+                    processingTimeS: videoCompleteStats.elapsed ?? null,
+                    framesProcessed: videoCompleteStats.total_frames ?? null,
+                    avgInferenceMs: videoCompleteStats.avg_inference_ms ?? null,
+                } : { model, size: outputSize };
+
                 // Save the file asset as output_video and output path
-                const asset = await FileModel.insertFileAsset(fileId, "output_video", outputVideoPath);
+                const asset = await FileModel.insertFileAsset(fileId, "output_video", outputVideoPath, meta);
                 console.log("Saved asset in DB:", asset);
 
                 const finalPayload = {
