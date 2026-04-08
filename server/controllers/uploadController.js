@@ -7,6 +7,7 @@ const { imageSize } = require('image-size');
 const ffmpeg = require('fluent-ffmpeg');
 
 const FileModel = require('../models/fileModel');
+const { preprocessVideo } = require('../utils/videoPreprocessor');
 
 // Ensure upload directory exists
 const uploadDir = process.env.UPLOAD_DIR;
@@ -21,6 +22,9 @@ const allowedTypes = [
     'video/mp4',
     'video/webm',
     'video/ogg',
+    'video/quicktime',    // .mov (iPhone, macOS)
+    'video/x-msvideo',   // .avi
+    'video/x-matroska',  // .mkv
 ];
 
 // Multer Setup
@@ -86,6 +90,9 @@ class UploadController {
                 let fps = null;
                 let duration = null;
                 let totalFrames = null;
+                let finalFilename = filename;
+                let finalFilePath = filePath;
+                let finalSize = size;  // overwritten after preprocessing for videos
 
                 // Image dimension
                 if (mimetype.startsWith('image/')) {
@@ -95,28 +102,41 @@ class UploadController {
                     height = dimensions.height;
                 }
 
-                // Video dimension
+                // Video: preprocess then extract authoritative metadata
                 if (mimetype.startsWith('video/')) {
+
+                    // Preprocess (re-encode to H.264/AAC MP4, cap to 1080p, cap fps at 60)
+                    const { finalPath, warning } = await preprocessVideo(filePath);
+                    if (warning) console.warn(`[upload] Preprocessing warning for ${filename}: ${warning}`);
+                    finalFilePath = finalPath;
+                    finalFilename = path.basename(finalFilePath);
+                    finalSize = fs.statSync(finalFilePath).size;
+
+                    // Authoritative metadata from processed file
                     const metadata = await new Promise((resolve, reject) => {
-                        ffmpeg.ffprobe(filePath, (err, data) => {
+                        ffmpeg.ffprobe(finalFilePath, (err, data) => {
                             if (err) reject(err);
                             else resolve(data);
                         });
                     });
-
-                    // Get video stream
-                    const videoStream = metadata.streams.find(s => s.codec_type === "video");
+                    
+                    // Extract authoritative metadata
+                    const videoStream = metadata.streams.find(s => s.codec_type === 'video');
                     if (videoStream) {
+                        // Extract width and height
                         width = videoStream.width;
                         height = videoStream.height;
 
+                        // Extract fps
                         if (videoStream.r_frame_rate) {
-                            const [num, den] = videoStream.r_frame_rate.split("/").map(Number);
+                            const [num, den] = videoStream.r_frame_rate.split('/').map(Number);
                             fps = den ? (num / den) : null;
                         }
 
+                        // Extract duration
                         duration = parseFloat(videoStream.duration || metadata.format.duration || 0);
 
+                        // Extract total frames
                         if (fps && duration) {
                             totalFrames = Math.round(fps * duration);
                         }
@@ -130,11 +150,11 @@ class UploadController {
                 // Save to database
                 const savedFile = await FileModel.insertFile({
                     user_id: userId,
-                    filename,
+                    filename: finalFilename,
                     original_name: originalname,
-                    file_path: filePath,
-                    mime_type: mimetype,
-                    size,
+                    file_path: finalFilePath,
+                    mime_type: mimetype.startsWith('video/') ? 'video/mp4' : mimetype,
+                    size: finalSize,
                     width,
                     height,
                     fps,
@@ -147,12 +167,14 @@ class UploadController {
                 savedFiles.push(savedFile);
             }
 
+            // Success Message
             return res.status(200).json({
                 message: `${savedFiles.length} files uploaded successfully`,
                 files: savedFiles
             });
 
         } catch (err) {
+            // Error Message
             console.error("Upload error:", err);
             return res.status(500).json({ message: "Server error uploading files" });
         }
