@@ -5,6 +5,10 @@ const multer = require('multer');
 
 const { imageSize } = require('image-size');
 const ffmpeg = require('fluent-ffmpeg');
+const ffmpegPath = require('ffmpeg-static');
+const ffprobePath = require('@ffprobe-installer/ffprobe').path;
+ffmpeg.setFfmpegPath(ffmpegPath);
+ffmpeg.setFfprobePath(ffprobePath);
 
 const FileModel = require('../models/fileModel');
 const { preprocessVideo } = require('../utils/videoPreprocessor');
