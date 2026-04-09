@@ -1,6 +1,8 @@
 const path = require("path");
 const fs = require("fs");
 const { spawn } = require("child_process");
+const ffmpegPath = require("ffmpeg-static");
+const ffprobePath = require("@ffprobe-installer/ffprobe").path;
 const FileModel = require("../models/fileModel");
 
 // Helper: get video duration in seconds using ffprobe
@@ -9,7 +11,7 @@ function getVideoDuration(videoPath) {
     return new Promise((resolve, reject) => {
 
         // Use ffprobe to get the video duration
-        const ffprobe = spawn("ffprobe", [
+        const ffprobe = spawn(ffprobePath, [
             "-v", "error",
             "-show_entries", "format=duration",
             "-of", "default=noprint_wrappers=1:nokey=1",
@@ -75,7 +77,7 @@ async function getRandomFrame(req, res) {
         console.log("Starting ffmpeg (extracting to stdout)...");
 
         // Extract frame to stdout (pipe) instead of file
-        const ffmpeg = spawn("ffmpeg", [
+        const ffmpeg = spawn(ffmpegPath, [
             "-ss", `${randomTime}`,
             "-i", videoPath,
             "-frames:v", "1",

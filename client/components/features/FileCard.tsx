@@ -73,17 +73,10 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
         timestamp: new Date(file.created_at).toLocaleString(),
     };
 
-    const getApiUrl = (absolutePath: string) => {
-        if (!absolutePath) return "";
-        const normalized = absolutePath.replace(/\\/g, '/');
-        const storageIndex = normalized.indexOf('/storage/');
-        if (storageIndex === -1) return `${process.env.NEXT_PUBLIC_API_URL}/storage/${normalized.split('/').pop()}`;
-        return `${process.env.NEXT_PUBLIC_API_URL}${normalized.substring(storageIndex)}`;
-    };
-
+    const fileId = file.media_id || file.file_id || file.id;
     const videoUrl = isResult
-        ? getApiUrl(file.output_video)
-        : getApiUrl(file.path);
+        ? `${process.env.NEXT_PUBLIC_API_URL}/video/${fileId}`
+        : `${process.env.NEXT_PUBLIC_API_URL}/video/${fileId}/input`;
 
     return (
         <>
@@ -116,6 +109,7 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
                                     controls
                                     autoPlay
                                     className="w-full h-[100%] max-h-full object-contain"
+                                    onError={(e) => console.error("Video load error:", videoUrl, e)}
                                 />
                             ) : (
                                 "No preview available"
