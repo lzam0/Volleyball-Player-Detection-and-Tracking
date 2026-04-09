@@ -178,7 +178,15 @@ class UploadController {
             });
 
         } catch (err) {
-            // Error Message
+            // Clean up any folders created during this failed upload
+            if (req.files?.length) {
+                for (const file of req.files) {
+                    const folder = path.dirname(file.path);
+                    if (folder !== uploadDir && fs.existsSync(folder)) {
+                        fs.rmSync(folder, { recursive: true, force: true });
+                    }
+                }
+            }
             console.error("Upload error:", err);
             return res.status(500).json({ message: "Server error uploading files" });
         }

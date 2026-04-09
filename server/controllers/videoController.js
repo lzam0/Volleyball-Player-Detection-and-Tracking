@@ -1,4 +1,3 @@
-const path = require("path");
 const fs = require("fs");
 const FileModel = require("../models/fileModel");
 
@@ -29,35 +28,24 @@ async function getOutputVideo(req, res) {
         res.setHeader("Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length, Content-Type");
 
         if (range) {
-            // Parse the Range header (e.g. "bytes=0-1023")
             const parts = range.replace(/bytes=/, "").split("-");
             const start = parseInt(parts[0], 10);
-            const end = parts[1] ? parseInt(parts[1], 10) : fileSize - 1;
-            const chunkSize = end - start + 1;
+            const end = parts[1] ? Math.min(parseInt(parts[1], 10), fileSize - 1) : fileSize - 1;
 
-            const fileStream = fs.createReadStream(outputVideoPath, { start, end });
-
-            if (range) {
-                const parts = range.replace(/bytes=/, "").split("-");
-                const start = parseInt(parts[0], 10);
-                const end = parts[1] ? Math.min(parseInt(parts[1], 10), fileSize - 1) : fileSize - 1;
-
-                if (start >= fileSize || start < 0) {
-                    res.setHeader("Content-Range", `bytes */${fileSize}`);
-                    return res.status(416).end();
-                }
-
-                const chunkSize = end - start + 1;
-                res.setHeader("Content-Range", `bytes ${start}-${end}/${fileSize}`);
-                res.setHeader("Content-Length", chunkSize);
-                res.status(206);
-
-                fs.createReadStream(outputVideoPath, { start, end }).pipe(res);
-            } else {
-                res.setHeader("Content-Length", fileSize);
-                res.status(200);
-                fs.createReadStream(outputVideoPath).pipe(res);
+            if (start >= fileSize || start < 0) {
+                res.setHeader("Content-Range", `bytes */${fileSize}`);
+                return res.status(416).end();
             }
+
+            const chunkSize = end - start + 1;
+            res.setHeader("Content-Range", `bytes ${start}-${end}/${fileSize}`);
+            res.setHeader("Content-Length", chunkSize);
+            res.status(206);
+            fs.createReadStream(outputVideoPath, { start, end }).pipe(res);
+        } else {
+            res.setHeader("Content-Length", fileSize);
+            res.status(200);
+            fs.createReadStream(outputVideoPath).pipe(res);
         }
 
     } catch (err) {
