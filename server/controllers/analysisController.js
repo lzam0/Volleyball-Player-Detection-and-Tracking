@@ -8,18 +8,26 @@ const EventEmitter = require("events");
 const analysisEvents = new EventEmitter();
 
 const VALID_MODELS = ["yolov8n", "yolov8s", "yolov11n", "yolov11s", "yolov26n", "yolov26s", "yolov11s-pose"];
+const VALID_RESOLUTIONS = [480, 640, 1280];
 
 // Active child processes to allow cancellation
 const activeProcesses = new Map();
 
 async function runAnalysis(req, res) {
     try {
-        const { fileId, model } = req.body;
+        const { fileId, model, inputResolution = 640 } = req.body;
 
         // Validate model selection
         if (!VALID_MODELS.includes(model)) {
             return res.status(400).json({ error: `Invalid model. Must be one of: ${VALID_MODELS.join(", ")}` });
         }
+
+        // Validate resolution
+        const imgsz = Number(inputResolution);
+        if (!VALID_RESOLUTIONS.includes(imgsz)) {
+            return res.status(400).json({ error: `Invalid inputResolution. Must be one of: ${VALID_RESOLUTIONS.join(", ")}` });
+        }
+        console.log(`Analysis request — model: ${model}, inputResolution: ${imgsz}`);
 
         const file = await FileModel.getFileById(fileId);
         if (!file) return res.status(404).json({ error: "File not found" });
@@ -44,7 +52,8 @@ async function runAnalysis(req, res) {
         const py = spawn("python", [
             pythonScript,
             "--video_path", videoPath,
-            "--model", model
+            "--model", model,
+            "--imgsz", String(imgsz)
         ]);
 
         activeProcesses.set(String(fileId), py);

@@ -9,6 +9,7 @@ import { MODELS } from "@/constants/models";
 interface StepReviewRunProps {
     selectedClip: any;
     selectedModel: string;
+    inputResolution: number;
     step2Complete: boolean;
     step3Complete: boolean;
     isRunning: boolean;
@@ -18,6 +19,7 @@ interface StepReviewRunProps {
 const StepReviewRun = ({
     selectedClip,
     selectedModel,
+    inputResolution,
     step2Complete,
     step3Complete,
     isRunning,
@@ -70,6 +72,11 @@ const StepReviewRun = ({
                             label: "Model",
                             value: selectedModelMeta?.label ?? "—",
                             sub: selectedModelMeta?.description ?? "",
+                        },
+                        {
+                            label: "Input Resolution",
+                            value: `${inputResolution}px`,
+                            sub: inputResolution === 480 ? "Fastest" : inputResolution === 1280 ? "Most accurate" : "Balanced",
                         },
                     ].map(({ label, value, sub }) => (
                         <div

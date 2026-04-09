@@ -14,9 +14,17 @@ import {
 } from "@/components/ui/select";
 import { MODELS } from "@/constants/models";
 
+const RESOLUTION_OPTIONS = [
+    { value: 480, label: "480", description: "Fastest — lower accuracy" },
+    { value: 640, label: "640", description: "Balanced — recommended" },
+    { value: 1280, label: "1280", description: "Most accurate — slower" },
+];
+
 interface StepModelSelectionProps {
     selectedModel: string;
     setSelectedModel: (model: string) => void;
+    inputResolution: number;
+    setInputResolution: (resolution: number) => void;
     step2Complete: boolean;
     step3Complete: boolean;
 }
@@ -24,6 +32,8 @@ interface StepModelSelectionProps {
 const StepModelSelection = ({
     selectedModel,
     setSelectedModel,
+    inputResolution,
+    setInputResolution,
     step2Complete,
     step3Complete,
 }: StepModelSelectionProps) => {
@@ -44,7 +54,7 @@ const StepModelSelection = ({
                             )}
                         />
                         <CardTitle className="h4 text-dark-200">
-                            Step 3 — Select Detection Model
+                            Step 3 — Select Detection Model / Input Resolution Size
                         </CardTitle>
                         {step3Complete && (
                             <Badge className="bg-emerald-50 text-emerald-600 border border-emerald-200 hover:bg-emerald-50">
@@ -68,26 +78,58 @@ const StepModelSelection = ({
             <Separator />
 
             <CardContent className="pt-4">
-                <p className="caption text-light-200 mb-3">
-                    Choose the YOLO model to use for player detection
-                </p>
-                <Select value={selectedModel} onValueChange={setSelectedModel}>
-                    <SelectTrigger className="max-w-sm h-[52px] rounded-xl border-light-300 shadow-drop-1 text-dark-200 focus:ring-brand">
-                        <SelectValue placeholder="Select a model..." />
-                    </SelectTrigger>
-                    <SelectContent className="sort-select-content rounded-xl">
-                        {MODELS.map((m) => (
-                            <SelectItem
-                                key={m.value}
-                                value={m.value}
-                                className="shad-select-item py-3"
-                            >
-                                <span className="font-semibold">{m.label}</span>
-                                <span className="text-light-200 ml-2">— {m.description}</span>
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <div className="flex flex-col sm:flex-row gap-6">
+                    {/* Model selector */}
+                    <div className="flex-1">
+                        <p className="caption text-light-200 mb-3">
+                            Choose the YOLO model to use for player detection
+                        </p>
+                        <Select value={selectedModel} onValueChange={setSelectedModel}>
+                            <SelectTrigger className="max-w-sm h-[52px] rounded-xl border-light-300 shadow-drop-1 text-dark-200 focus:ring-brand">
+                                <SelectValue placeholder="Select a model..." />
+                            </SelectTrigger>
+                            <SelectContent className="sort-select-content rounded-xl">
+                                {MODELS.map((m) => (
+                                    <SelectItem
+                                        key={m.value}
+                                        value={m.value}
+                                        className="shad-select-item py-3"
+                                    >
+                                        <span className="font-semibold">{m.label}</span>
+                                        <span className="text-light-200 ml-2">— {m.description}</span>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {/* Resolution selector */}
+                    <div className="flex-1">
+                        <p className="caption text-light-200 mb-3">
+                            Object detection input resolution — higher values improve accuracy at the cost of speed
+                        </p>
+                        <Select
+                            value={String(inputResolution)}
+                            onValueChange={(val) => setInputResolution(Number(val))}
+                        >
+                            <SelectTrigger className="max-w-sm h-[52px] rounded-xl border-light-300 shadow-drop-1 text-dark-200 focus:ring-brand">
+                                <SelectValue placeholder="Select resolution..." />
+                            </SelectTrigger>
+                            <SelectContent className="sort-select-content rounded-xl">
+                                {RESOLUTION_OPTIONS.map((r) => (
+                                    <SelectItem
+                                        key={r.value}
+                                        value={String(r.value)}
+                                        className="shad-select-item py-3"
+                                    >
+                                        <span className="font-semibold">{r.label}px</span>
+                                        <span className="text-light-200 ml-2">— {r.description}</span>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
             </CardContent>
         </Card>
     );

@@ -73,7 +73,7 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
         timestamp: new Date(file.created_at).toLocaleString(),
     };
 
-    const fileId = file.media_id || file.file_id || file.id;
+    const fileId = file.file_id || file.id;
     const videoUrl = isResult
         ? `${process.env.NEXT_PUBLIC_API_URL}/video/${fileId}`
         : `${process.env.NEXT_PUBLIC_API_URL}/video/${fileId}/input`;

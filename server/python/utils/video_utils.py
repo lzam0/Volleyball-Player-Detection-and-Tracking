@@ -33,21 +33,22 @@ def write_detections_to_csv(writer, frame_num, player_detections):
         ])
 
 
-def draw_players_on_frame(frame, tactical_view, player_detections, court_img):
-    """Draw bounding boxes and tactical overlay for a frame."""
-    if court_img is None:
-        return None
+def draw_players_on_frame(frame, player_detections, court_img):
+    """Draw bounding boxes on frame and build tactical overlay."""
+    color = (255, 0, 0)
 
-    # OPTIMIZATION: Only copy tactical view once, draw directly on frame
-    tactical_view_copy = court_img.copy()
-    
+    # Always draw bounding boxes on the main frame
     for player in player_detections:
-        color = (255, 0, 0)
-
         bbox = player['bbox'].astype(int)
         draw_bbox(frame, bbox, color=color)
         draw_label(frame, f"P{player['player_num']}", (bbox[0], bbox[1] - 10), color=color)
 
+    # Build tactical view only if court image is available
+    if court_img is None:
+        return None
+
+    tactical_view_copy = court_img.copy()
+    for player in player_detections:
         court_pos = player.get('court_pos')
         if court_pos:
             cx, cy = int(court_pos[0]), int(court_pos[1])
@@ -147,11 +148,12 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
         # OPTIMIZATION: Make a single copy for detection frame
         detection_frame = frame.copy()
 
-        # Draw tactical overlay
-        if enable_tactical_view and court_img is not None:
-            tactical_view = draw_players_on_frame(detection_frame, None, player_detections, court_img)
-        else:
-            tactical_view = None
+        # Draw bounding boxes (always) and tactical overlay (if enabled)
+        tactical_view = draw_players_on_frame(
+            detection_frame,
+            player_detections,
+            court_img if enable_tactical_view else None
+        )
 
         # Draw player trajectory trails
         player_tracker.draw_foot_trails(detection_frame)

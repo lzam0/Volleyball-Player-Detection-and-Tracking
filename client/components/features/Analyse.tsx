@@ -29,6 +29,7 @@ const AnalysePage = () => {
   const [courtPointsDone, setCourtPointsDone] = useState(false);
   const [courtPointsLoading, setCourtPointsLoading] = useState(false);
   const [selectedModel, setSelectedModel] = useState("");
+  const [inputResolution, setInputResolution] = useState(640);
   const [isRunning, setIsRunning] = useState(false);
 
   const step1Complete = !!selectedClip;
@@ -136,6 +137,7 @@ const AnalysePage = () => {
           body: JSON.stringify({
             fileId: selectedClip.file_id,
             model: selectedModel,
+            inputResolution,
           }),
         }
       );
@@ -265,6 +267,8 @@ const AnalysePage = () => {
         <StepModelSelection
           selectedModel={selectedModel}
           setSelectedModel={setSelectedModel}
+          inputResolution={inputResolution}
+          setInputResolution={setInputResolution}
           step2Complete={step2Complete}
           step3Complete={step3Complete}
         />
@@ -272,6 +276,7 @@ const AnalysePage = () => {
         <StepReviewRun
           selectedClip={selectedClip}
           selectedModel={selectedModel}
+          inputResolution={inputResolution}
           step2Complete={step2Complete}
           step3Complete={step3Complete}
           isRunning={isCurrentlyProcessing}
