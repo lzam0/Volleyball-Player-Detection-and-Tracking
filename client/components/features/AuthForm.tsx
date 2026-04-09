@@ -105,7 +105,7 @@ const AuthForm = ({ type }: { type: FormType }) => {
 
       // Map backend response to frontend User interface
       const userData = {
-        id: data.user.user_id,
+        user_id: data.user.user_id,
         email: data.user.email,
         fullName: `${data.user.first_name || ''} ${data.user.last_name || ''}`.trim(),
         first_name: data.user.first_name,
