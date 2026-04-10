@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { useAuth } from "@/context/AuthContext";
 import { useAnalysis } from "@/context/AnalysisContext";
 
@@ -142,15 +143,15 @@ const AnalysePage = () => {
         }
       );
 
-      // Error Message
-      // To Do Use toast notification
       if (!response.ok) {
-        throw new Error("Analysis request failed");
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Analysis failed");
       }
-    } catch (err) {
-      // Error Message
-      // To Do Use toast notification
+    } catch (err: any) {
       console.error("Error analysing clip:", err);
+      toast.error("Model unavailable — try a different one", {
+        description: err.message !== "Model unavailable — try a different one" ? err.message : undefined,
+      });
       setActiveFileId(null);
     } finally {
       setIsRunning(false);

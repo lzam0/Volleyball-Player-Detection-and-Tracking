@@ -32,6 +32,10 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
         max_trail: Maximum trail length (10 = half the drawing calls vs 20)
     """
     model_path = MODEL_PATHS.get(model, model)
+    # If the .pt file isn't present locally, pass just the filename so
+    # the Ultralytics library can auto-download from its CDN on first run.
+    if not os.path.exists(model_path):
+        model_path = os.path.basename(model_path)
 
     log("init", "Starting analysis pipeline",
         model=model,
