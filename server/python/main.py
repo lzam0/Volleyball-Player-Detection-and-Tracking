@@ -1,4 +1,5 @@
 import argparse, os, sys, cv2, json, numpy as np
+from datetime import datetime
 from court.court_mapper import CourtMapper
 from trackers.player import PlayerTracker
 from utils.video_utils import process_video
@@ -117,8 +118,10 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
         court_img = None
         enable_tactical = False  # Force disable if no court image
 
-    # Output video path
-    output_video_path = os.path.join(output_dir, "output.mp4")
+    # Output video path — unique per run to preserve previous analyses
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_filename = f"output-{model}-{imgsz}px-{timestamp}.mp4"
+    output_video_path = os.path.join(output_dir, output_filename)
 
     log("processing", "Starting video processing")
 

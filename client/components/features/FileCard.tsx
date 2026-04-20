@@ -14,8 +14,8 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
     // Expanded state
     const [expanded, setExpanded] = useState(false);
 
-    // Check if uploaded file has a result
-    const isResult = mode === 'results' || (mode === 'all' && !!file.output_video);
+    // Check if this card represents an analysed output (media_type comes from the media view)
+    const isResult = file.media_type === 'result';
 
     // Delete file
     const deleteFile = async () => {
@@ -75,7 +75,7 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
 
     const fileId = file.file_id || file.id;
     const videoUrl = isResult
-        ? `${process.env.NEXT_PUBLIC_API_URL}/video/${fileId}`
+        ? `${process.env.NEXT_PUBLIC_API_URL}/video/asset/${file.media_id}`
         : `${process.env.NEXT_PUBLIC_API_URL}/video/${fileId}/input`;
 
     return (

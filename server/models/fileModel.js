@@ -131,6 +131,13 @@ class FileModel {
     }
 
     // ── File Assets ───────────────────────────────────────────────────────────
+    // Get a single asset by its primary key (asset_id)
+    static async getFileAssetById(assetId) {
+        const query = `SELECT * FROM file_assets WHERE asset_id = $1`;
+        const result = await pool.query(query, [assetId]);
+        return result.rows[0];
+    }
+
     // Add this for fetching a specific asset type
     static async getFileAssetByType(fileId, assetType) {
         const query = `SELECT * FROM file_assets WHERE file_id = $1 AND asset_type = $2`;
