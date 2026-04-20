@@ -7,7 +7,12 @@ const EventEmitter = require("events");
 // Create a global event emitter for progress updates
 const analysisEvents = new EventEmitter();
 
-const VALID_MODELS = ["yolov8n", "yolov8s", "yolov11n", "yolov11s", "yolov26n", "yolov26s", "yolov11s-pose"];
+const VALID_MODELS = [
+    "yolov8n", "yolov8s", "yolov8m", "yolov8l", "yolov8x",
+    "yolov11n", "yolov11s", "yolov11m", "yolov11l", "yolov11x",
+    "yolo26n", "yolo26s", "yolo26m", "yolo26l", "yolo26x",
+    "yolov11s-pose",
+];
 const VALID_RESOLUTIONS = [480, 640, 1280];
 
 // Active child processes to allow cancellation

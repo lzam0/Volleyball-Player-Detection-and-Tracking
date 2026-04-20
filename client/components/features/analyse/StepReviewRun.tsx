@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MODELS } from "@/constants/models";
+import { MODEL_FAMILIES } from "@/constants/models";
 
 interface StepReviewRunProps {
     selectedClip: any;
@@ -25,7 +25,9 @@ const StepReviewRun = ({
     isRunning,
     onRun,
 }: StepReviewRunProps) => {
-    const selectedModelMeta = MODELS.find((m) => m.value === selectedModel);
+    const selectedModelMeta = MODEL_FAMILIES
+        .flatMap((f) => f.sizes)
+        .find((s) => s.value === selectedModel);
 
     return (
         <Card

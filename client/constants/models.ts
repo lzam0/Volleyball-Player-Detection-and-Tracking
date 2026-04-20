@@ -1,11 +1,53 @@
-export const MODELS = [
-{ value: "yolov8n", label: "YOLOv8 Nano", description: "Fast, basic accuracy." },
-{ value: "yolov8s", label: "YOLOv8 Small", description: "Balanced performance." },
-{ value: "yolov11n", label: "YOLOv11 Nano", description: "Fast, improved accuracy." },
-{ value: "yolov11s", label: "YOLOv11 Small", description: "High accuracy." },
-{ value: "yolo26n", label: "YOLOv26 Nano", description: "Fast, newest version." },
-{ value: "yolo26s", label: "YOLOv26 Small", description: "Balanced, newest version." },
-{ value: "yolov11s-pose", label: "YOLOv11s Pose", description: "Pose estimation model." },
+export type ModelSize = {
+    value: string;
+    label: string;
+    description: string;
+};
+
+export type ModelFamily = {
+    value: string;
+    label: string;
+    description: string;
+    sizes: ModelSize[];
+};
+
+export const MODEL_FAMILIES: ModelFamily[] = [
+    {
+        value: "yolov8",
+        label: "YOLOv8",
+        description: "Reliable baseline model",
+        sizes: [
+            { value: "yolov8n", label: "Nano",       description: "Fastest — basic accuracy" },
+            { value: "yolov8s", label: "Small",      description: "Balanced performance" },
+            { value: "yolov8m", label: "Medium",     description: "Higher accuracy, moderate speed" },
+            { value: "yolov8l", label: "Large",      description: "High accuracy, slower" },
+            { value: "yolov8x", label: "Extra Large", description: "Best accuracy, slowest" },
+        ],
+    },
+    {
+        value: "yolov11",
+        label: "YOLO11",
+        description: "Improved accuracy over YOLOv8",
+        sizes: [
+            { value: "yolov11n", label: "Nano",       description: "Fast, improved accuracy" },
+            { value: "yolov11s", label: "Small",      description: "Balanced performance" },
+            { value: "yolov11m", label: "Medium",     description: "Higher accuracy, moderate speed" },
+            { value: "yolov11l", label: "Large",      description: "High accuracy, slower" },
+            { value: "yolov11x", label: "Extra Large", description: "Best accuracy, slowest" },
+        ],
+    },
+    {
+        value: "yolo26",
+        label: "YOLO26",
+        description: "Newest generation",
+        sizes: [
+            { value: "yolo26n", label: "Nano",       description: "Fastest, newest version" },
+            { value: "yolo26s", label: "Small",      description: "Balanced, newest version" },
+            { value: "yolo26m", label: "Medium",     description: "Higher accuracy, newest version" },
+            { value: "yolo26l", label: "Large",      description: "High accuracy, newest version" },
+            { value: "yolo26x", label: "Extra Large", description: "Best accuracy, newest version" },
+        ],
+    },
 ];
 
 // TODO: Add more models - ONNX Model

@@ -5,12 +5,25 @@ from utils.video_utils import process_video
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MODEL_PATHS = {
+    # YOLOv8
     "yolov8n": os.path.join(BASE_DIR, 'models', 'yolov8n.pt'),
     "yolov8s": os.path.join(BASE_DIR, 'models', 'yolov8s.pt'),
+    "yolov8m": os.path.join(BASE_DIR, 'models', 'yolov8m.pt'),
+    "yolov8l": os.path.join(BASE_DIR, 'models', 'yolov8l.pt'),
+    "yolov8x": os.path.join(BASE_DIR, 'models', 'yolov8x.pt'),
+    # YOLO11
     "yolov11n": os.path.join(BASE_DIR, 'models', 'yolo11n.pt'),
     "yolov11s": os.path.join(BASE_DIR, 'models', 'yolo11s.pt'),
+    "yolov11m": os.path.join(BASE_DIR, 'models', 'yolo11m.pt'),
+    "yolov11l": os.path.join(BASE_DIR, 'models', 'yolo11l.pt'),
+    "yolov11x": os.path.join(BASE_DIR, 'models', 'yolo11x.pt'),
+    # YOLO26
     "yolo26n": os.path.join(BASE_DIR, 'models', 'yolo26n.pt'),
     "yolo26s": os.path.join(BASE_DIR, 'models', 'yolo26s.pt'),
+    "yolo26m": os.path.join(BASE_DIR, 'models', 'yolo26m.pt'),
+    "yolo26l": os.path.join(BASE_DIR, 'models', 'yolo26l.pt'),
+    "yolo26x": os.path.join(BASE_DIR, 'models', 'yolo26x.pt'),
+    # Pose
     "yolov11s-pose": os.path.join(BASE_DIR, 'models', 'yolo11s-pose.pt'),
 }
 

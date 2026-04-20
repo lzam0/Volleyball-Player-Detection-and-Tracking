@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Cpu, Edit2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { MODELS } from "@/constants/models";
+import { MODEL_FAMILIES } from "@/constants/models";
 
 const RESOLUTION_OPTIONS = [
     { value: 480, label: "480", description: "Fastest — lower accuracy" },
@@ -37,6 +37,21 @@ const StepModelSelection = ({
     step2Complete,
     step3Complete,
 }: StepModelSelectionProps) => {
+    const [selectedFamily, setSelectedFamily] = useState("");
+
+    const availableSizes =
+        MODEL_FAMILIES.find((f) => f.value === selectedFamily)?.sizes ?? [];
+
+    const handleFamilyChange = (family: string) => {
+        setSelectedFamily(family);
+        setSelectedModel("");
+    };
+
+    const handleEdit = () => {
+        setSelectedFamily("");
+        setSelectedModel("");
+    };
+
     return (
         <Card
             className={cn(
@@ -66,7 +81,7 @@ const StepModelSelection = ({
                         <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setSelectedModel("")}
+                            onClick={handleEdit}
                             className="text-light-100 hover:text-dark-200 gap-1.5 h-8"
                         >
                             <Edit2 className="w-3 h-3" /> Edit
@@ -79,24 +94,52 @@ const StepModelSelection = ({
 
             <CardContent className="pt-4">
                 <div className="flex flex-col sm:flex-row gap-6">
-                    {/* Model selector */}
+                    {/* YOLO family selector */}
                     <div className="flex-1">
                         <p className="caption text-light-200 mb-3">
-                            Choose the YOLO model to use for player detection
+                            Select YOLO Model
                         </p>
-                        <Select value={selectedModel} onValueChange={setSelectedModel}>
+                        <Select value={selectedFamily} onValueChange={handleFamilyChange}>
                             <SelectTrigger className="max-w-sm h-[52px] rounded-xl border-light-300 shadow-drop-1 text-dark-200 focus:ring-brand">
-                                <SelectValue placeholder="Select a model..." />
+                                <SelectValue placeholder="Select model..." />
                             </SelectTrigger>
                             <SelectContent className="sort-select-content rounded-xl">
-                                {MODELS.map((m) => (
+                                {MODEL_FAMILIES.map((f) => (
                                     <SelectItem
-                                        key={m.value}
-                                        value={m.value}
+                                        key={f.value}
+                                        value={f.value}
                                         className="shad-select-item py-3"
                                     >
-                                        <span className="font-semibold">{m.label}</span>
-                                        <span className="text-light-200 ml-2">— {m.description}</span>
+                                        <span className="font-semibold">{f.label}</span>
+                                        <span className="text-light-200 ml-2">— {f.description}</span>
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    {/* Model size selector */}
+                    <div className="flex-1">
+                        <p className="caption text-light-200 mb-3">
+                            Size of Model
+                        </p>
+                        <Select
+                            value={selectedModel}
+                            onValueChange={setSelectedModel}
+                            disabled={!selectedFamily}
+                        >
+                            <SelectTrigger className="max-w-sm h-[52px] rounded-xl border-light-300 shadow-drop-1 text-dark-200 focus:ring-brand disabled:opacity-50">
+                                <SelectValue placeholder={selectedFamily ? "Select size..." : "Select model first"} />
+                            </SelectTrigger>
+                            <SelectContent className="sort-select-content rounded-xl">
+                                {availableSizes.map((s) => (
+                                    <SelectItem
+                                        key={s.value}
+                                        value={s.value}
+                                        className="shad-select-item py-3"
+                                    >
+                                        <span className="font-semibold">{s.label}</span>
+                                        <span className="text-light-200 ml-2">— {s.description}</span>
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -106,7 +149,7 @@ const StepModelSelection = ({
                     {/* Resolution selector */}
                     <div className="flex-1">
                         <p className="caption text-light-200 mb-3">
-                            Object detection input resolution — higher values improve accuracy at the cost of speed
+                            Input Resolution — higher values improve accuracy at the cost of speed
                         </p>
                         <Select
                             value={String(inputResolution)}
