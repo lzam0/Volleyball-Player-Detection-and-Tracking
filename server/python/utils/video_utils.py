@@ -15,7 +15,7 @@ def initialize_csv(csv_path):
     """Create CSV file and write header."""
     f = open(csv_path, 'w', newline='')
     writer = csv.writer(f)
-    writer.writerow(["frame", "player_num", "tid", "x1", "y1", "x2", "y2", "foot_x", "foot_y"])
+    writer.writerow(["frame", "player_num", "tid", "x1", "y1", "x2", "y2", "foot_x", "foot_y", "confidence"])
     return f, writer
 
 
@@ -29,7 +29,8 @@ def write_detections_to_csv(writer, frame_num, player_detections):
             player['player_num'],
             player['track_id'],
             x1, y1, x2, y2,
-            foot_x, foot_y
+            foot_x, foot_y,
+            round(player.get('confidence', 0.0), 4)
         ])
 
 
@@ -113,11 +114,14 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     inference_count = 0
     start_time = time.time()
     LOG_INTERVAL = 30  # emit a progress log every N frames
-    
+
     # Performance tracking
     inference_time_total = 0
     drawing_time_total = 0
     encoding_time_total = 0
+
+    # Confidence tracking
+    conf_values = []
 
     while True:
         ret, frame = cap.read()
@@ -141,6 +145,11 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
 
         # Write CSV data
         write_detections_to_csv(csv_writer, frame_num, player_detections)
+
+        # Accumulate confidence scores
+        for p in player_detections:
+            if 'confidence' in p:
+                conf_values.append(p['confidence'])
 
         # Timing: Drawing
         drawing_start = time.time()
@@ -208,13 +217,18 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     csv_file.close()
 
     elapsed = round(time.time() - start_time, 1)
-    
+
     # Final statistics
     avg_inference = (inference_time_total / inference_count * 1000) if inference_count > 0 else 0
     avg_drawing = (drawing_time_total / frame_num * 1000) if frame_num > 0 else 0
     avg_encoding = (encoding_time_total / frame_num * 1000) if frame_num > 0 else 0
     total_fps = frame_num / elapsed if elapsed > 0 else 0
-    
+
+    # Confidence aggregates
+    avg_confidence = round(sum(conf_values) / len(conf_values), 4) if conf_values else None
+    min_confidence = round(min(conf_values), 4) if conf_values else None
+    max_confidence = round(max(conf_values), 4) if conf_values else None
+
     log("video_complete", "Video processing finished",
         total_frames=frame_num,
         elapsed=elapsed,
@@ -223,6 +237,9 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
         avg_inference_ms=round(avg_inference, 1),
         avg_drawing_ms=round(avg_drawing, 1),
         avg_encoding_ms=round(avg_encoding, 1),
+        avg_confidence=avg_confidence,
+        min_confidence=min_confidence,
+        max_confidence=max_confidence,
         output_path=output_path,
         csv_path=csv_path
     )

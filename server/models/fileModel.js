@@ -145,18 +145,23 @@ class FileModel {
         processingTimeS = null,
         framesProcessed = null,
         avgInferenceMs = null,
+        avgConfidence = null,
+        minConfidence = null,
+        maxConfidence = null,
     } = {}) {
         const assetId = `asset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const query = `
             INSERT INTO file_assets
                 (asset_id, file_id, asset_type, path, model_used, size,
-                 processing_time_s, frames_processed, avg_inference_ms)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                 processing_time_s, frames_processed, avg_inference_ms,
+                 avg_confidence, min_confidence, max_confidence)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
             RETURNING *;
         `;
         const result = await pool.query(query, [
             assetId, fileId, assetType, path,
             model, size, processingTimeS, framesProcessed, avgInferenceMs,
+            avgConfidence, minConfidence, maxConfidence,
         ]);
         return result.rows[0];
     }

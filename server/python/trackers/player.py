@@ -77,6 +77,7 @@ class PlayerTracker:
 
         boxes = results[0].boxes.xyxy.cpu().numpy()
         track_ids = results[0].boxes.id.int().cpu().numpy()
+        confidences = results[0].boxes.conf.cpu().numpy()
 
         used_this_frame = set()
         now = time.time()
@@ -85,7 +86,7 @@ class PlayerTracker:
         for player_num, data in self.player_history.items():
             data["active"] = False
 
-        for bbox, tid in zip(boxes, track_ids):
+        for bbox, tid, conf_score in zip(boxes, track_ids, confidences):
             # Get foot position for spatial analysis
             foot_x, foot_y, h = get_foot_anchor(bbox, foot_offset=0.02)
             pt = (float(foot_x), float(foot_y))
@@ -164,7 +165,8 @@ class PlayerTracker:
                 "player_num": player_num,
                 "bbox": bbox,
                 "foot": (int(foot_x), int(foot_y)),
-                "court_pos": (cx, cy)
+                "court_pos": (cx, cy),
+                "confidence": float(conf_score)
             })
 
         # Unfreeze players who left close zone

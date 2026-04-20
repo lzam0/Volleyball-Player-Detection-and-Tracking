@@ -108,6 +108,9 @@ async function runAnalysis(req, res) {
                     processingTimeS: videoCompleteStats.elapsed ?? null,
                     framesProcessed: videoCompleteStats.total_frames ?? null,
                     avgInferenceMs: videoCompleteStats.avg_inference_ms ?? null,
+                    avgConfidence: videoCompleteStats.avg_confidence ?? null,
+                    minConfidence: videoCompleteStats.min_confidence ?? null,
+                    maxConfidence: videoCompleteStats.max_confidence ?? null,
                 } : { model, size: outputSize };
 
                 // Save the file asset as output_video and output path

@@ -60,7 +60,10 @@ CREATE TABLE IF NOT EXISTS file_assets (
     model_used VARCHAR(100),          -- which YOLO model was used
     processing_time_s FLOAT,          -- total pipeline wall-clock time (seconds)
     frames_processed INT,             -- total frames written to output video
-    avg_inference_ms FLOAT            -- average YOLO inference time per inference call (ms)
+    avg_inference_ms FLOAT,           -- average YOLO inference time per inference call (ms)
+    avg_confidence FLOAT,             -- mean YOLO detection confidence across all detections
+    min_confidence FLOAT,             -- lowest single-detection confidence score
+    max_confidence FLOAT              -- highest single-detection confidence score
 );
 
 ---------------------------------------------------------
