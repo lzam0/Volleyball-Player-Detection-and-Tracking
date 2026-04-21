@@ -5,27 +5,30 @@ from trackers.player import PlayerTracker
 from utils.video_utils import process_video
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+WEIGHTS_DIR = os.path.join(BASE_DIR, 'weights')
+os.makedirs(WEIGHTS_DIR, exist_ok=True)
+
 MODEL_PATHS = {
     # YOLOv8
-    "yolov8n": os.path.join(BASE_DIR, 'models', 'yolov8n.pt'),
-    "yolov8s": os.path.join(BASE_DIR, 'models', 'yolov8s.pt'),
-    "yolov8m": os.path.join(BASE_DIR, 'models', 'yolov8m.pt'),
-    "yolov8l": os.path.join(BASE_DIR, 'models', 'yolov8l.pt'),
-    "yolov8x": os.path.join(BASE_DIR, 'models', 'yolov8x.pt'),
+    "yolov8n": os.path.join(WEIGHTS_DIR, 'yolov8n.pt'),
+    "yolov8s": os.path.join(WEIGHTS_DIR, 'yolov8s.pt'),
+    "yolov8m": os.path.join(WEIGHTS_DIR, 'yolov8m.pt'),
+    "yolov8l": os.path.join(WEIGHTS_DIR, 'yolov8l.pt'),
+    "yolov8x": os.path.join(WEIGHTS_DIR, 'yolov8x.pt'),
     # YOLO11
-    "yolov11n": os.path.join(BASE_DIR, 'models', 'yolo11n.pt'),
-    "yolov11s": os.path.join(BASE_DIR, 'models', 'yolo11s.pt'),
-    "yolov11m": os.path.join(BASE_DIR, 'models', 'yolo11m.pt'),
-    "yolov11l": os.path.join(BASE_DIR, 'models', 'yolo11l.pt'),
-    "yolov11x": os.path.join(BASE_DIR, 'models', 'yolo11x.pt'),
+    "yolov11n": os.path.join(WEIGHTS_DIR, 'yolo11n.pt'),
+    "yolov11s": os.path.join(WEIGHTS_DIR, 'yolo11s.pt'),
+    "yolov11m": os.path.join(WEIGHTS_DIR, 'yolo11m.pt'),
+    "yolov11l": os.path.join(WEIGHTS_DIR, 'yolo11l.pt'),
+    "yolov11x": os.path.join(WEIGHTS_DIR, 'yolo11x.pt'),
     # YOLO26
-    "yolo26n": os.path.join(BASE_DIR, 'models', 'yolo26n.pt'),
-    "yolo26s": os.path.join(BASE_DIR, 'models', 'yolo26s.pt'),
-    "yolo26m": os.path.join(BASE_DIR, 'models', 'yolo26m.pt'),
-    "yolo26l": os.path.join(BASE_DIR, 'models', 'yolo26l.pt'),
-    "yolo26x": os.path.join(BASE_DIR, 'models', 'yolo26x.pt'),
+    "yolo26n": os.path.join(WEIGHTS_DIR, 'yolo26n.pt'),
+    "yolo26s": os.path.join(WEIGHTS_DIR, 'yolo26s.pt'),
+    "yolo26m": os.path.join(WEIGHTS_DIR, 'yolo26m.pt'),
+    "yolo26l": os.path.join(WEIGHTS_DIR, 'yolo26l.pt'),
+    "yolo26x": os.path.join(WEIGHTS_DIR, 'yolo26x.pt'),
     # Pose
-    "yolov11s-pose": os.path.join(BASE_DIR, 'models', 'yolo11s-pose.pt'),
+    "yolov11s-pose": os.path.join(WEIGHTS_DIR, 'yolo11s-pose.pt'),
 }
 
 def log(stage, message, **kwargs):
@@ -46,9 +49,11 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
         max_trail: Maximum trail length (10 = half the drawing calls vs 20)
     """
     model_path = MODEL_PATHS.get(model, model)
-    # If the .pt file isn't present locally, pass just the filename so
-    # the Ultralytics library can auto-download from its CDN on first run.
+    _original_dir = None
     if not os.path.exists(model_path):
+        # chdir to weights/ so Ultralytics downloads the file there
+        _original_dir = os.getcwd()
+        os.chdir(WEIGHTS_DIR)
         model_path = os.path.basename(model_path)
 
     log("init", "Starting analysis pipeline",
@@ -107,6 +112,8 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
         imgsz=imgsz,  # OPTIMIZATION: Configurable resolution
         max_trail=max_trail  # OPTIMIZATION: Reduced trail length
     )
+    if _original_dir:
+        os.chdir(_original_dir)
 
     # Load court reference image
     court_img_path = os.path.join(os.path.dirname(__file__), 'court', 'court.png')
