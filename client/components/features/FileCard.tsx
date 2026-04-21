@@ -21,9 +21,13 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
     const deleteFile = async () => {
         if (!confirm("Are you sure you want to delete this file?")) return;
 
+        // Result assets: delete only the generated file, not the original upload
+        const url = isResult
+            ? `${process.env.NEXT_PUBLIC_API_URL}/upload/asset/${file.media_id}`
+            : `${process.env.NEXT_PUBLIC_API_URL}/upload/${file.file_id}`;
+
         try {
-            // Delete file from API
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/upload/${file.file_id}`, {
+            const response = await fetch(url, {
                 method: "DELETE",
                 credentials: "include",
             });
@@ -82,6 +86,7 @@ const FileCard = ({ file, mode = 'media' }: FileCardProps) => {
         <>
             <ClipCard
                 {...clip}
+                model={isResult ? file.model_used ?? undefined : undefined}
                 onClick={() => setExpanded(true)}
             />
 

@@ -50,4 +50,16 @@ export const MODEL_FAMILIES: ModelFamily[] = [
     },
 ];
 
+export type PoseModel = {
+    value: string;
+    label: string;
+    description: string;
+};
+
+export const POSE_MODELS: PoseModel[] = [
+    { value: "yolov8-pose",  label: "YOLOv8-Pose",  description: "Reliable baseline — fast skeleton detection" },
+    { value: "yolov11-pose", label: "YOLOv11-Pose", description: "Improved keypoint accuracy over YOLOv8" },
+    { value: "yolo26-pose",  label: "YOLO26-Pose",  description: "Newest generation pose model" },
+];
+
 // TODO: Add more models - ONNX Model

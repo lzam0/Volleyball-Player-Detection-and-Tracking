@@ -11,8 +11,8 @@ const VALID_MODELS = [
     "yolov8n", "yolov8s", "yolov8m", "yolov8l", "yolov8x",
     "yolov11n", "yolov11s", "yolov11m", "yolov11l", "yolov11x",
     "yolo26n", "yolo26s", "yolo26m", "yolo26l", "yolo26x",
-    "yolov11s-pose",
 ];
+const VALID_POSE_MODELS = ["yolov8-pose", "yolov11-pose", "yolo26-pose"];
 const VALID_RESOLUTIONS = [480, 640, 1280];
 
 // Active child processes to allow cancellation
@@ -20,11 +20,16 @@ const activeProcesses = new Map();
 
 async function runAnalysis(req, res) {
     try {
-        const { fileId, model, inputResolution = 640 } = req.body;
+        const { fileId, model, inputResolution = 640, poseModel = null } = req.body;
 
         // Validate model selection
         if (!VALID_MODELS.includes(model)) {
             return res.status(400).json({ error: `Invalid model. Must be one of: ${VALID_MODELS.join(", ")}` });
+        }
+
+        // Validate pose model if provided
+        if (poseModel !== null && !VALID_POSE_MODELS.includes(poseModel)) {
+            return res.status(400).json({ error: `Invalid poseModel. Must be one of: ${VALID_POSE_MODELS.join(", ")}` });
         }
 
         // Validate resolution
@@ -32,7 +37,7 @@ async function runAnalysis(req, res) {
         if (!VALID_RESOLUTIONS.includes(imgsz)) {
             return res.status(400).json({ error: `Invalid inputResolution. Must be one of: ${VALID_RESOLUTIONS.join(", ")}` });
         }
-        console.log(`Analysis request — model: ${model}, inputResolution: ${imgsz}`);
+        console.log(`Analysis request — model: ${model}, inputResolution: ${imgsz}, poseModel: ${poseModel}`);
 
         const file = await FileModel.getFileById(fileId);
         if (!file) return res.status(404).json({ error: "File not found" });
@@ -53,12 +58,15 @@ async function runAnalysis(req, res) {
 
         // Run python script
         const pythonScript = path.resolve(__dirname, "../python/main.py");
-        const py = spawn("python", [
+        const pyArgs = [
             pythonScript,
             "--video_path", videoPath,
             "--model", model,
-            "--imgsz", String(imgsz)
-        ]);
+            "--imgsz", String(imgsz),
+        ];
+        if (poseModel) pyArgs.push("--pose_model", poseModel);
+
+        const py = spawn("python", pyArgs);
 
         activeProcesses.set(String(fileId), py);
 
@@ -111,6 +119,7 @@ async function runAnalysis(req, res) {
                 // Build metadata from video_complete stats captured during processing
                 const meta = videoCompleteStats ? {
                     model,
+                    poseModel,
                     size: outputSize,
                     processingTimeS: videoCompleteStats.elapsed ?? null,
                     framesProcessed: videoCompleteStats.total_frames ?? null,

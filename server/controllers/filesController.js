@@ -13,6 +13,35 @@ class FilesController {
     res.json(media);
   }
 
+  // DELETE /files/asset/:assetId — delete a generated asset only, never the original upload
+  static async deleteAsset(req, res) {
+    const { assetId } = req.params;
+    try {
+      const asset = await FileModel.getFileAssetById(assetId);
+      if (!asset)
+        return res.status(404).json({ error: "Asset not found" });
+
+      // Remove only the generated asset file from disk
+      const absoluteAssetPath = path.resolve(__dirname, '..', asset.path);
+      try {
+        if (fs.existsSync(absoluteAssetPath)) {
+          fs.unlinkSync(absoluteAssetPath);
+          console.log(`Asset file deleted from storage: ${absoluteAssetPath}`);
+        }
+      } catch (err) {
+        console.error("Error deleting asset file:", err);
+      }
+
+      // Remove only the file_assets row — original files row is untouched
+      await FileModel.deleteFileAssetById(assetId);
+
+      res.json({ message: "Asset deleted successfully" });
+    } catch (err) {
+      console.error("Error deleting asset:", err);
+      res.status(500).json({ error: "Server error deleting asset" });
+    }
+  }
+
   // DELETE /files/:id — delete file
   static async deleteFile(req, res) {
     // Get file id from request

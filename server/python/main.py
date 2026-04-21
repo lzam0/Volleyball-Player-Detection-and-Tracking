@@ -2,6 +2,7 @@ import argparse, os, sys, cv2, json, numpy as np
 from datetime import datetime
 from court.court_mapper import CourtMapper
 from trackers.player import PlayerTracker
+from trackers.pose_estimator import PoseEstimator
 from utils.video_utils import process_video
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -36,7 +37,7 @@ def log(stage, message, **kwargs):
     print(json.dumps(payload), flush=True)
 
 
-def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, max_trail=10):
+def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, max_trail=10, pose_model=None):
     """
     Main analysis pipeline with optimization parameters
     
@@ -62,7 +63,8 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
         process_every_n_frames=process_every_n,
         imgsz=imgsz,
         enable_tactical=enable_tactical,
-        max_trail=max_trail
+        max_trail=max_trail,
+        pose_model=pose_model
     )
 
     output_dir = os.path.dirname(video_path)
@@ -115,6 +117,12 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
     if _original_dir:
         os.chdir(_original_dir)
 
+    # Initialize pose estimator if requested
+    pose_estimator = None
+    if pose_model:
+        log("tracker", "Initializing pose estimator", pose_model=pose_model)
+        pose_estimator = PoseEstimator(pose_model)
+
     # Load court reference image
     court_img_path = os.path.join(os.path.dirname(__file__), 'court', 'court.png')
     if os.path.exists(court_img_path):
@@ -141,8 +149,9 @@ def main(video_path, model, process_every_n=2, imgsz=640, enable_tactical=True, 
         court_img=court_img,
         court_boundary=court_boundary,
         H=H,
-        process_every_n_frames=process_every_n,  # OPTIMIZATION: Frame skipping
-        enable_tactical_view=enable_tactical  # OPTIMIZATION: Optional tactical view
+        process_every_n_frames=process_every_n,
+        enable_tactical_view=enable_tactical,
+        pose_estimator=pose_estimator,
     )
 
     result = {
@@ -197,17 +206,25 @@ if __name__ == "__main__":
         default=10,
         help="Maximum trajectory trail length (default: 10)"
     )
+    parser.add_argument(
+        "--pose_model",
+        type=str,
+        default=None,
+        choices=["yolov8-pose", "yolov11-pose", "yolo26-pose"],
+        help="Optional pose estimation model (default: disabled)"
+    )
 
     args = parser.parse_args()
 
     try:
         results = main(
-            args.video_path, 
+            args.video_path,
             args.model,
             process_every_n=args.process_every_n,
             imgsz=args.imgsz,
             enable_tactical=not args.no_tactical,
-            max_trail=args.max_trail
+            max_trail=args.max_trail,
+            pose_model=args.pose_model,
         )
     except Exception as e:
         log("error", str(e))

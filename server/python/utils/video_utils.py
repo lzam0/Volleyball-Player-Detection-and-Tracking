@@ -1,5 +1,5 @@
 import cv2, json, time
-from utils.draw_utils import draw_bbox, draw_label
+from utils.draw_utils import draw_bbox, draw_label, draw_skeleton
 from utils.diagnostics import draw_court_boundary
 import csv
 
@@ -17,6 +17,31 @@ def initialize_csv(csv_path):
     writer = csv.writer(f)
     writer.writerow(["frame", "player_num", "tid", "x1", "y1", "x2", "y2", "foot_x", "foot_y", "confidence"])
     return f, writer
+
+
+def initialize_pose_csv(csv_path):
+    """Create pose keypoints CSV and write header."""
+    f = open(csv_path, 'w', newline='')
+    writer = csv.writer(f)
+    writer.writerow(["frame", "track_id", "player_num", "kp_index", "kp_name", "x", "y", "conf"])
+    return f, writer
+
+
+def write_pose_to_csv(writer, frame_num, track_id, player_num, keypoints):
+    """Write 17 keypoints for one player to pose CSV (skips low-conf keypoints)."""
+    for kp in keypoints:
+        if kp["conf"] < 0.3:
+            continue
+        writer.writerow([
+            frame_num,
+            track_id,
+            player_num,
+            kp["index"],
+            kp["name"],
+            round(kp["x"], 2),
+            round(kp["y"], 2),
+            round(kp["conf"], 4),
+        ])
 
 
 def write_detections_to_csv(writer, frame_num, player_detections):
@@ -68,8 +93,9 @@ def draw_players_on_frame(frame, player_detections, court_img):
 
 # Main Video Processing
 
-def process_video(video_path, output_path, player_tracker, court_mapper, court_img, 
-                  court_boundary, H, process_every_n_frames=2, enable_tactical_view=True):
+def process_video(video_path, output_path, player_tracker, court_mapper, court_img,
+                  court_boundary, H, process_every_n_frames=2, enable_tactical_view=True,
+                  pose_estimator=None):
     """
     Main video processing loop: detect, track, visualize players,
     and export bbox + foot positions to CSV.
@@ -105,9 +131,17 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     # Initialize video writer
     out = cv2.VideoWriter(output_path, cv2.VideoWriter_fourcc(*'avc1'), fps, (w, h))
 
-    # Initialize CSV
+    # Initialize detection CSV
     csv_path = output_path.replace(".mp4", "_player_data.csv")
     csv_file, csv_writer = initialize_csv(csv_path)
+
+    # Initialize pose CSV if pose estimator is active
+    pose_csv_path = None
+    pose_csv_file = None
+    pose_csv_writer = None
+    if pose_estimator is not None:
+        pose_csv_path = output_path.replace(".mp4", "_pose_keypoints.csv")
+        pose_csv_file, pose_csv_writer = initialize_pose_csv(pose_csv_path)
 
     # Initialize counters and timers
     frame_num = 0
@@ -143,7 +177,26 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
             inference_count += 1
             inference_time_total += inference_time
 
-        # Write CSV data
+        # Run pose estimation on inference frames; reuse cached keypoints on skipped frames
+        if pose_estimator is not None:
+            if should_run_inference:
+                for player in player_detections:
+                    x1, y1, x2, y2 = [int(v) for v in player['bbox']]
+                    crop = frame[y1:y2, x1:x2]
+                    player['keypoints'] = pose_estimator.estimate(crop)
+                # Write pose keypoints to CSV (inference frames only)
+                for player in player_detections:
+                    kps = player.get('keypoints')
+                    if kps:
+                        write_pose_to_csv(
+                            pose_csv_writer, frame_num,
+                            player['track_id'], player['player_num'], kps
+                        )
+            else:
+                # Reuse keypoints stored from the last inference frame (already in cached detections)
+                pass
+
+        # Write detection CSV data
         write_detections_to_csv(csv_writer, frame_num, player_detections)
 
         # Accumulate confidence scores
@@ -163,6 +216,14 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
             player_detections,
             court_img if enable_tactical_view else None
         )
+
+        # Draw pose skeletons on detection frame
+        if pose_estimator is not None:
+            for player in player_detections:
+                kps = player.get('keypoints')
+                if kps:
+                    x1, y1 = int(player['bbox'][0]), int(player['bbox'][1])
+                    draw_skeleton(detection_frame, kps, x1, y1)
 
         # Draw player trajectory trails
         player_tracker.draw_foot_trails(detection_frame)
@@ -215,6 +276,8 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
     cap.release()
     out.release()
     csv_file.close()
+    if pose_csv_file is not None:
+        pose_csv_file.close()
 
     elapsed = round(time.time() - start_time, 1)
 
@@ -241,7 +304,8 @@ def process_video(video_path, output_path, player_tracker, court_mapper, court_i
         min_confidence=min_confidence,
         max_confidence=max_confidence,
         output_path=output_path,
-        csv_path=csv_path
+        csv_path=csv_path,
+        pose_keypoints_path=pose_csv_path,
     )
 
 

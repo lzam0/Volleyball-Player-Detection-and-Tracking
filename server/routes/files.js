@@ -33,6 +33,9 @@ router.get('/analyse/:id', FilesController.analyseFileById);
 // Fetch a single file by ID
 router.get('/:id', FilesController.getFileById);
 
+// Delete a generated asset only (output_video etc.) — does NOT delete the original upload
+router.delete('/asset/:assetId', authenticateToken, FilesController.deleteAsset);
+
 // Delete file
 router.delete('/:id', authenticateToken, FilesController.deleteFile);
 

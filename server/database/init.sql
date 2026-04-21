@@ -167,7 +167,8 @@ SELECT
     f.footage_date,
     f.uploaded_at as created_at,
     'uploaded' as media_type,
-    'input' as media_role
+    'input' as media_role,
+    NULL::varchar as model_used
 FROM files f
 UNION ALL
 
@@ -190,7 +191,8 @@ SELECT
     f.footage_date,
     fa.created_at,
     'result' as media_type,
-    'output' as media_role
+    'output' as media_role,
+    fa.model_used
 FROM file_assets fa
     JOIN files f ON f.id = fa.file_id
 WHERE

@@ -11,6 +11,7 @@ export interface ClipCardProps {
     timestamp: string;
     duration: string;
     size?: string;
+    model?: string;
     selected?: boolean;
     onClick?: () => void;
 }
@@ -19,6 +20,7 @@ const ClipCard: React.FC<ClipCardProps> = ({
     title,
     timestamp,
     duration,
+    model,
     selected = false,
     onClick,
 }) => {
@@ -41,6 +43,13 @@ const ClipCard: React.FC<ClipCardProps> = ({
                 <div className="absolute bottom-2 right-2 text-[10px] font-mono text-zinc-400 bg-zinc-900/80 px-1.5 py-0.5 rounded">
                     {duration}
                 </div>
+
+                {/* Model badge — shown on result cards */}
+                {model && (
+                    <div className="absolute top-2 left-2 text-[10px] font-mono font-semibold text-brand bg-white/90 px-1.5 py-0.5 rounded">
+                        {model}
+                    </div>
+                )}
 
                 {/* Selected checkmark — only visible when selected */}
                 {selected && (

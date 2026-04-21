@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     Select,
@@ -25,6 +27,8 @@ interface StepModelSelectionProps {
     setSelectedModel: (model: string) => void;
     inputResolution: number;
     setInputResolution: (resolution: number) => void;
+    poseEnabled: boolean;
+    setPoseEnabled: (enabled: boolean) => void;
     step2Complete: boolean;
     step3Complete: boolean;
 }
@@ -34,6 +38,8 @@ const StepModelSelection = ({
     setSelectedModel,
     inputResolution,
     setInputResolution,
+    poseEnabled,
+    setPoseEnabled,
     step2Complete,
     step3Complete,
 }: StepModelSelectionProps) => {
@@ -50,6 +56,7 @@ const StepModelSelection = ({
     const handleEdit = () => {
         setSelectedFamily("");
         setSelectedModel("");
+        setPoseEnabled(false);
     };
 
     return (
@@ -171,6 +178,25 @@ const StepModelSelection = ({
                                 ))}
                             </SelectContent>
                         </Select>
+                    </div>
+                </div>
+
+                {/* Pose estimation section */}
+                <div className="mt-6 pt-5 border-t border-light-300">
+                    <div className="flex items-center gap-3">
+                        <Switch
+                            id="pose-toggle"
+                            checked={poseEnabled}
+                            onCheckedChange={setPoseEnabled}
+                        />
+                        <Label htmlFor="pose-toggle" className="caption text-light-200 cursor-pointer">
+                            Enable Pose Estimation
+                            {poseEnabled && selectedModel && (
+                                <span className="ml-2 text-brand font-medium">
+                                    — using {selectedFamily}-pose
+                                </span>
+                            )}
+                        </Label>
                     </div>
                 </div>
             </CardContent>

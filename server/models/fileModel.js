@@ -188,6 +188,13 @@ class FileModel {
         return result.rows;
     }
 
+    // Delete a single asset by its primary key
+    static async deleteFileAssetById(assetId) {
+        const query = `DELETE FROM file_assets WHERE asset_id = $1 RETURNING *`;
+        const result = await pool.query(query, [assetId]);
+        return result.rows[0];
+    }
+
 }
 
 module.exports = FileModel;

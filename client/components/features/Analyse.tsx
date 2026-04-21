@@ -15,6 +15,7 @@ import StepReviewRun from "./analyse/StepReviewRun";
 
 // Constants
 import { STEPS } from "@/constants/steps";
+import { MODEL_FAMILIES } from "@/constants/models";
 
 // ── Main page ────────────────────────────────────────────────────────────────
 const AnalysePage = () => {
@@ -31,7 +32,15 @@ const AnalysePage = () => {
   const [courtPointsLoading, setCourtPointsLoading] = useState(false);
   const [selectedModel, setSelectedModel] = useState("");
   const [inputResolution, setInputResolution] = useState(640);
+  const [poseEnabled, setPoseEnabled] = useState(false);
   const [isRunning, setIsRunning] = useState(false);
+
+  const derivedPoseModel = poseEnabled && selectedModel
+    ? (() => {
+        const family = MODEL_FAMILIES.find(f => f.sizes.some(s => s.value === selectedModel));
+        return family ? `${family.value}-pose` : null;
+      })()
+    : null;
 
   const step1Complete = !!selectedClip;
   const step2Complete = courtPointsDone;
@@ -70,6 +79,7 @@ const AnalysePage = () => {
         // Reset states
         setCourtPointsDone(false);
         setSelectedModel("");
+        setPoseEnabled(false);
       } catch (err) {
         // Error Message
         // To Do Use toast notification
@@ -139,6 +149,7 @@ const AnalysePage = () => {
             fileId: selectedClip.file_id,
             model: selectedModel,
             inputResolution,
+            ...(derivedPoseModel ? { poseModel: derivedPoseModel } : {}),
           }),
         }
       );
@@ -270,6 +281,8 @@ const AnalysePage = () => {
           setSelectedModel={setSelectedModel}
           inputResolution={inputResolution}
           setInputResolution={setInputResolution}
+          poseEnabled={poseEnabled}
+          setPoseEnabled={setPoseEnabled}
           step2Complete={step2Complete}
           step3Complete={step3Complete}
         />
