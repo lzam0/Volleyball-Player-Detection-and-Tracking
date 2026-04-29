@@ -119,6 +119,7 @@ async function runAnalysis(req, res) {
                 // Build metadata from video_complete stats captured during processing
                 const meta = videoCompleteStats ? {
                     model,
+                    inputRes: imgsz,
                     poseModel,
                     size: outputSize,
                     processingTimeS: videoCompleteStats.elapsed ?? null,
@@ -127,7 +128,7 @@ async function runAnalysis(req, res) {
                     avgConfidence: videoCompleteStats.avg_confidence ?? null,
                     minConfidence: videoCompleteStats.min_confidence ?? null,
                     maxConfidence: videoCompleteStats.max_confidence ?? null,
-                } : { model, size: outputSize };
+                } : { model, inputRes: imgsz, size: outputSize };
 
                 // Save the file asset as output_video and output path
                 const asset = await FileModel.insertFileAsset(fileId, "output_video", outputVideoPath, meta);

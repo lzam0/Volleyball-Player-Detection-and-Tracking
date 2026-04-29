@@ -148,6 +148,8 @@ class FileModel {
     // Insert file asset
     static async insertFileAsset(fileId, assetType, path, {
         model = null,
+        inputRes = null,
+        poseModel = null,
         size = null,
         processingTimeS = null,
         framesProcessed = null,
@@ -159,16 +161,16 @@ class FileModel {
         const assetId = `asset_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
         const query = `
             INSERT INTO file_assets
-                (asset_id, file_id, asset_type, path, model_used, size,
+                (asset_id, file_id, asset_type, path, model_used, input_res, size,
                  processing_time_s, frames_processed, avg_inference_ms,
-                 avg_confidence, min_confidence, max_confidence)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                 avg_confidence, min_confidence, max_confidence, pose_model_active)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
             RETURNING *;
         `;
         const result = await pool.query(query, [
             assetId, fileId, assetType, path,
-            model, size, processingTimeS, framesProcessed, avgInferenceMs,
-            avgConfidence, minConfidence, maxConfidence,
+            model, inputRes, size, processingTimeS, framesProcessed, avgInferenceMs,
+            avgConfidence, minConfidence, maxConfidence, poseModel !== null,
         ]);
         return result.rows[0];
     }

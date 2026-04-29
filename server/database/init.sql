@@ -58,12 +58,14 @@ CREATE TABLE IF NOT EXISTS file_assets (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     model_used VARCHAR(100),          -- which YOLO model was used
+    input_res INT,                    -- input resolution used during inference
     processing_time_s FLOAT,          -- total pipeline wall-clock time (seconds)
     frames_processed INT,             -- total frames written to output video
     avg_inference_ms FLOAT,           -- average YOLO inference time per inference call (ms)
     avg_confidence FLOAT,             -- mean YOLO detection confidence across all detections
     min_confidence FLOAT,             -- lowest single-detection confidence score
-    max_confidence FLOAT              -- highest single-detection confidence score
+    max_confidence FLOAT,              -- highest single-detection confidence score
+    pose_model_active BOOLEAN NOT NULL DEFAULT FALSE -- whether pose estimation model was active
 );
 
 ---------------------------------------------------------
