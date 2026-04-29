@@ -10,10 +10,9 @@ DIR = Path(__file__).parent
 # point 7 - left far attack line   point 8 - left close attack line
 # point 9 - right far attack line  point 10 - right close attack line
 COURT_COORDS = np.array([
-    [0,0], [18,0], [0,9], [18,9],
-    [9,0], [9,9],
-    [6,0], [6,9],
-    [12,0], [12,9],
+    [224, 226], [755, 223], [223, 1295], [754, 1293],
+    [221, 761], [756, 759],
+    [219, 581], [222, 937], [755, 580], [756, 938],
 ], dtype='float32')
 
 print("Evaluating homography accuracy...")
