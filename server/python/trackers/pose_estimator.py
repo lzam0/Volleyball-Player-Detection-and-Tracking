@@ -10,9 +10,9 @@ KEYPOINT_NAMES = [
 ]
 
 MODEL_NAME_MAP = {
-    "yolov8-pose":  "yolov8n-pose",
-    "yolov11-pose": "yolo11n-pose",
-    "yolo26-pose":  "yolo26n-pose",
+    "yolov8-pose":  "yolov8m-pose",
+    "yolov11-pose": "yolo11m-pose",
+    "yolo26-pose":  "yolo26m-pose",
 }
 
 # Resolve weights directory relative to this file: server/python/weights/
@@ -42,21 +42,25 @@ class PoseEstimator:
         Returns list of 17 keypoint dicts with crop-local coordinates,
         or None if the crop is too small or no keypoints detected.
         """
+        # Check crop size before running model
         h, w = crop_img.shape[:2]
         if h < self.min_crop_size or w < self.min_crop_size:
             return None
 
+        # Run pose estimation model on the cropped image
         results = self.model(crop_img, verbose=False)
         if not results or results[0].keypoints is None:
             return None
 
+        # Extract keypoints data: shape (num_people, 17, 3) for x, y, confidence
         kps_data = results[0].keypoints.data
         if kps_data is None or len(kps_data) == 0:
             return None
 
         # Take the first (highest confidence) person detection
         kps = kps_data[0].cpu().numpy()  # shape (17, 3): x, y, conf
-
+        
+        # Convert to list of dicts with keypoint info
         keypoints = []
         for idx, (x, y, conf) in enumerate(kps):
             keypoints.append({

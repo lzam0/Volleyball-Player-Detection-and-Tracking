@@ -28,8 +28,6 @@ MODEL_PATHS = {
     "yolo26m": os.path.join(WEIGHTS_DIR, 'yolo26m.pt'),
     "yolo26l": os.path.join(WEIGHTS_DIR, 'yolo26l.pt'),
     "yolo26x": os.path.join(WEIGHTS_DIR, 'yolo26x.pt'),
-    # Pose
-    "yolov11s-pose": os.path.join(WEIGHTS_DIR, 'yolo11s-pose.pt'),
 }
 
 def log(stage, message, **kwargs):
