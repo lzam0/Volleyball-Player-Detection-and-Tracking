@@ -1,143 +1,206 @@
-# Computer Vision Web Application
+# Volleyball Player Tracking & Analytics (Computer Vision Web App)
 
-## Overview
+## Project Overview
+This repository contains a full-stack web application for volleyball player tracking and analytics. Users upload match footage, annotate 10 court reference points, compute a homography for 2D court mapping, and run an analysis pipeline that performs:
+- Player detection with Ultralytics **YOLO** models
+- Multi-object tracking via YOLO tracking with **ByteTrack** (`tracker="bytetrack.yaml"`)
+- Homography-based court projection (pixel → 2D court image coordinates)
+- A web dashboard that summarizes uploads and analysis metadata stored in PostgreSQL
 
-This repository hosts a full-stack web application designed to demonstrate the power of modern Computer Vision (CV) models. It provides a user-friendly interface for uploading images and videos, running various CV tasks (such as object detection and image classification), and visualizing the results directly in the browser.
+## Project Structure
+Directory tree reflects the current repository layout (excluding `node_modules/`, `.next/`, and caches):
 
-The core object detection logic uses a Python script on the server, which takes an image path, processes it with the YOLOv11 model, saves the annotated result, and returns the path to the Node.js backend.
+```text
+.
+├─ client/                         Next.js (App Router) frontend
+│  ├─ app/                          Pages/layouts (auth, media, analyse)
+│  ├─ components/                   UI + feature components (upload, annotate, analyse, gallery)
+│  ├─ constants/                    Frontend constants (models list, steps)
+│  ├─ context/                      React contexts (auth + analysis state)
+│  ├─ lib/                          Frontend helpers
+│  ├─ public/                       Static assets (icons/images)
+│  ├─ .env                          Frontend env (API base URL)
+│  └─ package.json                  Frontend scripts/deps (`next dev`, `next build`, ...)
+├─ server/                          Express API + PostgreSQL integration
+│  ├─ controllers/                  Route handlers (auth, upload, analysis, homography, dashboard, ...)
+│  ├─ routes/                       Express routers mounted in `server.js`
+│  ├─ middleware/                   Auth + error middleware
+│  ├─ models/                       DB model helpers (users/files/dashboard)
+│  ├─ service/                      Domain services (dashboard aggregation)
+│  ├─ utils/                        Node utilities (video preprocessing)
+│  ├─ test/                         Jest unit tests (FR1/FR2/FR10)
+│  ├─ database/init.sql             PostgreSQL schema + seed users + `media` view
+│  ├─ python/                       CV pipeline invoked by Node (YOLO + ByteTrack + homography)
+│  │  ├─ main.py                    Video analysis entrypoint (`--video_path`, `--model`, `--imgsz`, ...)
+│  │  ├─ court/homography.py        Homography computation from `court_points.csv` → `homography.npy`
+│  │  ├─ trackers/                  Player tracking + optional pose estimator
+│  │  ├─ utils/                     Video processing + drawing + CSV export
+│  │  └─ tests/                     Pytest unit tests (FR5/FR7)
+│  ├─ .env                          Backend env (DB, JWT, ports, storage path)
+│  ├─ requirements.txt              Python runtime dependencies for the CV pipeline
+│  ├─ package.json                  Backend scripts/deps (`nodemon`, `jest`, ...)
+│  └─ server.js                     Express app bootstrap (ports, CORS, route mounts)
+├─ CV-PIPELINE/                     Standalone CV prototype pipeline (not used by the web server)
+├─ python/                          Additional prototypes/evaluation scripts (not used by the web server)
+└─ docker-compose.yml               Local PostgreSQL container (mounts `server/database/init.sql`)
+```
 
----
+## Tech Stack
+Detected from `client/package.json`, `server/package.json`, and `server/requirements.txt` (plus Python imports used in the pipeline):
 
-## Features
+**Frontend (client)**
+- Next.js 16 (`next`), React 19, TypeScript
+- Tailwind CSS
+- Recharts (charts), Radix UI primitives, React Hook Form + Zod (validation)
 
-- **Image Upload:** Easily upload images in standard formats (JPEG, PNG) via drag-and-drop or file selection.
-- **Real-time Object Detection:** Utilize the YOLOv11 Nano model (`yolo11n.pt`) pre-trained on the COCO dataset via Ultralytics to detect and localize multiple objects.
-- **Image Classification:** Identify the dominant class or classes present in the uploaded image.
-- **Result Visualization:** Display bounding boxes, confidence scores, and class labels overlaid on the original image. Annotated images are saved to the `/results` directory.
-- **API Endpoint:** RESTful API for programmatic access to the computer vision services.
-- **Responsive UI:** Clean, responsive interface built using custom CSS.
+**Backend (server)**
+- Node.js + Express
+- PostgreSQL (`pg`)
+- JWT auth (`jsonwebtoken`) + password hashing (`bcrypt`)
+- Uploads: `multer`
+- Video tooling: `fluent-ffmpeg` + `ffmpeg-static` + `@ffprobe-installer/ffprobe`
+- Tests: Jest + Supertest
 
----
+**Database**
+- PostgreSQL 13 (via `docker-compose.yml`)
 
-## Technology Stack
+**CV pipeline (server/python)**
+- Ultralytics YOLO (`ultralytics`), OpenCV (`opencv-python`), NumPy (`numpy`)
+- Homography helper script uses Pandas (`pandas`) to read `court_points.csv` (`server/python/court/homography.py`)
+- Tests: Pytest (`server/python/tests/requirements-test.txt`)
 
-- **Frontend (Client):** JavaScript/TypeScript, HTML, CSS
-- **Backend (Server):** Node.js
-- **Database:** PostgreSQL (managed via Docker)
-- **Computer Vision Core:** Python, OpenCV, Ultralytics YOLOv11
-- **Package Management:** npm (Node.js) and pip (Python)
+## Prerequisites
+- **Node.js:** no version pin found (no `.nvmrc` and no `engines` in `client/package.json` / `server/package.json`)
+- **Python:** no version pin found (no `.python-version` / `pyproject.toml`); must be available as `python` on PATH (the backend spawns `python`)
+- **PostgreSQL:** provided via Docker (PostgreSQL 13 image)
+- **Docker + Docker Compose:** required to run the local DB (`docker-compose.yml`)
 
----
+## Installation & Setup
 
-## Installation and Setup
-
-Follow these steps to get the application running on your local machine.  
-
-### Prerequisites
-
-- Node.js (with npm)
-- Docker
-- Python 3.8+
-- Git
-
----
-
-### 1. Clone the Repository
-
+### 1) Clone the repository
 ```bash
 git clone https://github.com/lzam0/Computer-Vision-Web-Application.git
 cd Computer-Vision-Web-Application
 ```
 
-### 2. Install Dependencies
-
-#### A. Python/CV Core Dependencies
-
+### 2) Install dependencies
 ```bash
-cd server
-pip install -r requirements.txt
-```
-
-#### B. Node.js Dependencies
-
-```bash
-# Server Dependencies
+# Backend (Node)
 cd server
 npm install
-cd ..
 
-# Client Dependencies
-cd client
+# CV pipeline (Python)
+python -m pip install -r requirements.txt
+
+# Frontend (Next.js)
+cd ..\client
 npm install
-cd ..
 ```
 
-### 3. Model Weights Setup (Automatic)
-
-The main detection script automatically downloads the necessary yolo11n.pt model weights from Ultralytics on the first run.
-
-- Weights Path: /server/weights/yolo11n.pt
-
-- Results Path: /results (created in the root directory)
-
-### 4. Run the Application
-
-The application runs in three parallel steps. Open three terminal windows.
-
-#### A. Start the PostgreSQL Database
-
+### 3) Set up the PostgreSQL database
 ```bash
 cd server
 npm run db
 ```
+This (1) resets `server/storage/`, (2) starts a container named `cv-db`, and (3) initializes the schema from `server/database/init.sql`.
 
-Wait for the PostgreSQL container to fully initialize before proceeding.
+### 4) Configure environment variables
+This repo uses real `.env` files (no `.env.example` present). Do not commit secrets.
 
-#### B. Start the Backend Server (API)
+**Backend:** `server/.env`
 
+| Variable | Description |
+|---|---|
+| `PGUSER` | PostgreSQL username (used by `server/controllers/dbController.js`) |
+| `PGPASSWORD` | PostgreSQL password |
+| `PGDATABASE` | PostgreSQL database name |
+| `PGHOST` | PostgreSQL host |
+| `PGPORT` | PostgreSQL port |
+| `UPLOAD_DIR` | Directory used for uploaded media storage (also served at `/storage`) |
+| `JWT_SECRET` | Secret for signing/verifying JWTs |
+| `JWT_EXPIRES_IN` | JWT expiry (passed to `jsonwebtoken`) |
+| `FRONTEND_URL` | CORS allowlist origin for the frontend |
+| `PORT` | Express server port |
+| `NODE_ENV` | Optional; controls secure cookie behavior (`production` enables `secure: true`) |
+
+**Frontend:** `client/.env`
+
+| Variable | Description |
+|---|---|
+| `NEXT_PUBLIC_API_URL` | Base URL for the backend API (used throughout the client) |
+
+### 5) Run the development server(s)
+Open two terminals:
+```bash
+# Terminal 1 (backend)
+cd server
+npm run dev
+
+# Terminal 2 (frontend)
+cd client
+npm run dev
+```
+
+## Running the Application
+
+**Database**
+```bash
+cd server
+npm run db
+```
+Expected: container `cv-db` running and schema applied from `server/database/init.sql`.
+
+**Backend API**
 ```bash
 cd server
 npm run dev
 ```
+Expected: log similar to `Server running on port 5000` (port is `PORT` from `server/.env`).
 
-#### C. Start the Frontend Application
-
+**Frontend**
 ```bash
 cd client
 npm run dev
+```
+Expected: frontend served at `FRONTEND_URL` (set to `http://localhost:3000` in `server/.env` by default).
 
+**CV pipeline**
+- Triggered by the backend when you run an analysis from the UI (the server spawns `python server/python/main.py ...`).
+- You can also run it manually (requires `court_points.csv` and `homography.npy` next to the video file):
+
+```bash
+python server/python/main.py --video_path <ABS_OR_REL_PATH_TO_VIDEO> --model yolov11n --imgsz 640
+```
+Expected: JSON log lines on stdout (e.g. stages `video_init`, `processing`, `video_complete`, `complete`).
+
+## Running the Tests
+Unit tests live in two places:
+
+```bash
+# Node (FR1 authentication, FR2 upload, FR10 dashboard)
+cd server
+npm test
+
+# Python (FR5 player detection, FR7 court mapping)
+cd server\python
+python -m pip install -r tests\requirements-test.txt
+pytest
 ```
 
-The frontend application should now be accessible, likely at http://localhost:5173
+Tests cover:
+- FR1 (authentication), FR2 (video upload), FR5 (player detection), FR7 (court mapping), FR10 (dashboard)
 
-### Usage
+## CV Pipeline
+Flow used by the web application:
+1. Video upload (frontend → backend): files stored under `UPLOAD_DIR` and metadata stored in PostgreSQL (`files` table).
+2. Court point annotation: user annotates 10 reference points; points are stored in the `court_points` table.
+3. Homography computation: backend generates `court_points.csv` next to the uploaded video folder, then runs `server/python/court/homography.py` to create `homography.npy`.
+4. Detection + tracking: backend runs `server/python/main.py`, which uses Ultralytics YOLO detection and YOLO tracking with ByteTrack (`tracker="bytetrack.yaml"`).
+5. 2D court mapping: tracked “foot anchor” points are projected to a 2D court image using the computed homography.
+6. Results stored + displayed: output video + CSV(s) are written next to the input video; the backend stores an `output_video` record in `file_assets` and the frontend displays results via the media gallery/dashboard.
 
-1. **Sign In/Up**: Access the application through the authentication gate.
-2. **Upload Footage**: Use the **File Uploader** to add MP4/MOV videos with custom titles and footage dates.
-3. **Media Gallery**: View all uploaded clips with real-time extracted metadata (resolution, duration, etc.).
-4. **Analyse Pipeline**:
-    - **Step 1**: Select a clip from your real library.
-    - **Step 2**: **Annotate Court Points** — Place 10 reference points on a randomly extracted frame.
-    - **Step 3**: Select a YOLO detection model.
-    - **Step 4**: Review configuration and **Run Analysis**.
-5. **Visualize**: View processed tracking results and performance metrics.
-
----
-
-## Technical Implementation Details
-
-### Responsive Court Annotation
-To ensure annotation points remain accurate across all screen sizes and resolutions:
-- **Normalized Coordinates**: Points are stored as decimal percentages (0.0 to 1.0) relative to the image dimensions rather than absolute pixels.
-- **Dynamic Scaling**: The UI uses CSS percentage-based positioning (`left: x%`, `top: y%`) to render points and SVG lines, keeping them perfectly locked to the video frame during browser resizing.
-
-### Random Frame Extraction (In-Memory)
-The "Analyse" step uses a custom Node.js controller that:
-- Uses `ffprobe` to determine the total duration of a video.
-- Picks a random timestamp (avoiding the extreme start/end).
-- Spawns an `ffmpeg` process to extract a single frame and pipes it directly to the response as a **Base64 Data URL**, avoiding unnecessary disk I/O.
-
-### Dynamic State Management
-- **React Hooks**: Utilizes `useEffect` for synchronized data fetching on component mount.
-- **Environment Variables**: API endpoints are externalized via `NEXT_PUBLIC_API_URL` for flexible deployment across development and production environments.
-- **Real Metadata Binding**: Files are processed upon upload to extract physical properties (width, height, fps, duration) which are saved to the PostgreSQL database and bound to the frontend components.
+## Submission Structure
+This submission includes:
+- Source code (frontend `client/`, backend `server/`, CV pipeline under `server/python/`)
+- This `README.md`
+- Runnable version: run locally via the commands in **Installation & Setup** (production builds via `npm run build` / `npm start` in `client/` and `server/`)
