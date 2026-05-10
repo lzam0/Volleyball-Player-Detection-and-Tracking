@@ -1,4 +1,4 @@
-# Volleyball Player Tracking & Analytics
+# Volleyball Player Detection and Tracking: A Computer Vision Web Application
 
 A full stack web application for volleyball match analysis. Users upload footage, annotate court reference points, compute a homography for 2D court mapping, and run a computer vision pipeline that detects and tracks players across frames.
 
